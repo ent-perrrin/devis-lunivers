@@ -275,5 +275,7 @@ function autoriser() {
   MailApp.getRemainingDailyQuota();
   DriveApp.getRootFolder();
   SpreadsheetApp.getActiveSpreadsheet();
+  folder_();
+  sheet_();
   return 'Autorisations OK';
 }
