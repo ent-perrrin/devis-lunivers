@@ -86,9 +86,9 @@ table{width:100%;border-collapse:collapse}
 th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 td.num,th.num{text-align:right;white-space:nowrap}
 .preview{background:#fff;color:#14243E;border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);font-size:15px}
-.preview img.logo{max-height:56px;max-width:150px;object-fit:contain}
-.preview .doc-head{font-size:13px;line-height:1.32}
-.preview .doc-head h2{font-size:22px;line-height:1.08}
+.preview img.logo{max-height:44px;max-width:112px;object-fit:contain}
+.preview .doc-head{font-size:11.5px;line-height:1.25}
+.preview .doc-head h2{font-size:19px;line-height:1.08}
 .preview h2{color:var(--navy);margin:6px 0}
 .preview .orange{color:var(--orange)}
 .preview-modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
@@ -125,7 +125,6 @@ td.num,th.num{text-align:right;white-space:nowrap}
 .preview .doc-photos img{display:block;width:100%;height:210px;object-fit:cover;border-radius:10px;border:1px solid #D8E1EE}
 .preview .doc-photos figcaption{color:#5B6B82;font-size:13px;margin-top:4px}
 .photo-full{display:block;width:100%;max-height:72vh;object-fit:contain;border-radius:12px;background:#fff}
-#printArea{display:none}
 @media(min-width:900px){
   body{padding-bottom:24px}
   nav{position:sticky;top:58px;bottom:auto;border-top:none;border-bottom:1px solid var(--line)}
@@ -138,12 +137,6 @@ td.num,th.num{text-align:right;white-space:nowrap}
   #toast{left:auto;right:24px;bottom:24px;max-width:460px}
 }
 @media(max-width:560px){ .row3{grid-template-columns:1fr 1fr} .header-in .title span{display:none} }
-@media print{
-  body{background:#fff;padding:0}
-  header,nav,main,#splash,#toast,.modal-bg{display:none!important}
-  #printArea{display:block;background:#fff;color:#000;padding:10mm}
-  #printArea .preview{box-shadow:none;padding:0}
-}
 </style>
 <script>
 /* Icône d'écran d'accueil iPhone : Safari ignore les icônes SVG,
@@ -184,13 +177,13 @@ td.num,th.num{text-align:right;white-space:nowrap}
 <main id="app"></main>
 <div id="modalRoot"></div>
 <div id="toast"></div>
-<div id="printArea"></div>
 <input type="file" id="importFile" accept="application/json" style="display:none">
 <script src="logo.js"></script>
 <script>
 'use strict';
 /* ============ Données ============ */
 const LS_KEY='lunivers-devis-v1';
+const APP_VERSION='Version 10';
 const UNITS=['u','m²','ml','m','h','j','forfait','lot'];
 /* Aucune prestation préremplie : le catalogue est créé par l'utilisateur. */
 const OLD_CANCEL_TERMS='Annulation possible sans frais jusqu\'à 7 jours avant le début des travaux.';
@@ -763,7 +756,6 @@ function quoteEditorHTML(){
   '<button class="btn btn-primary" onclick="if(saveQuote(false))sendQuoteMail(editingQuote.id)">📩 Envoyer par mail</button>'+
   '<button class="btn btn-navy" onclick="if(saveQuote(false))downloadPdf(\'devis\',editingQuote.id)">⬇️ Enregistrer le PDF</button></div>'+
   '<div class="btn-row">'+
-  '<button class="btn btn-ghost" onclick="if(saveQuote(false))printDoc(\'devis\',editingQuote.id)">🖨️ Imprimer</button>'+
   '<button class="btn btn-ghost" onclick="duplicateQuote()">📋 Dupliquer</button></div>'+
   '<div class="btn-row"><button class="btn btn-ok" onclick="setQuoteStatus(\'accepte\')">✅ Marquer accepté</button>'+
   '<button class="btn btn-ghost" onclick="setQuoteStatus(\'refuse\')">❌ Marquer refusé</button></div>'+
@@ -1088,7 +1080,7 @@ function docPreviewHTML(kind,doc,number){
   const t=kind==='facture'?doc.totals:quoteTotals(doc);
   const title=kind==='facture'?'FACTURE':'DEVIS';
   let h='<div class="doc-head" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">'+
-    '<div style="display:flex;gap:10px;align-items:flex-start"><img class="logo" src="'+esc(logoSrc())+'" alt="Logo"><div><b>'+esc(s.company)+'</b><br>'+esc(s.owner)+' — '+esc(s.legal)+'<br>'+esc(s.address)+
+    '<div style="display:flex;gap:8px;align-items:flex-start"><img class="logo" src="'+esc(logoSrc())+'" alt="Logo"><div><b>'+esc(s.company)+'</b><br>'+esc(s.owner)+' — '+esc(s.legal)+'<br>'+esc(s.address)+
     '<br>SIRET : '+esc(s.siret)+' · '+esc(s.rcs)+
     ((s.phone||s.email)?'<br>'+[s.phone?'Tél : '+esc(s.phone):'',esc(s.email||'')].filter(Boolean).join(' · '):'')+
     ((s.website||s.decennale)?'<br>'+[esc(s.website||''),s.decennale?'Assurance décennale : '+esc(s.decennale):''].filter(Boolean).join(' · '):'')+'</div></div>'+
@@ -1134,12 +1126,6 @@ function docPreviewHTML(kind,doc,number){
        '<div style="height:70px"></div></div>';
   }
   return h;
-}
-function printDoc(kind,id){
-  const doc=kind==='facture'?S.invoices.find(x=>x.id===id):S.quotes.find(x=>x.id===id);
-  if(!doc)return;
-  document.getElementById('printArea').innerHTML='<div class="preview">'+docPreviewHTML(kind,doc,doc.number)+'</div>';
-  window.print();
 }
 
 /* ============ Factures ============ */
@@ -1209,7 +1195,7 @@ function invoiceDetail(id){
   docPhotosHTML('facture',inv)+
   '<div class="btn-row"><button class="btn btn-ghost" onclick="closeModal()">Fermer</button>'+
   '<button class="btn btn-navy" onclick="downloadPdf(\'facture\',\''+id+'\')">⬇️ PDF</button>'+
-  '<button class="btn btn-ghost" onclick="printDoc(\'facture\',\''+id+'\')">🖨️ Imprimer</button></div>'+
+  '</div>'+
   (invoiceStatus(inv)!=='payee'?'<button class="btn btn-ok btn-block" onclick="invoicePaidForm(\''+id+'\')">✅ Marquer payée</button>'+
     '<button class="btn btn-ghost btn-block" style="margin-top:10px" onclick="relanceInvoice(\''+id+'\')">📩 Relancer par mail</button>':'')+
   '<button class="btn btn-danger btn-block" style="margin-top:10px" onclick="confirmBox(\'Supprimer cette facture ? Son numéro ne sera pas réutilisé.\',\'Oui, supprimer\',\'deleteInvoice\',\''+id+'\')">🗑️ Supprimer</button>');
@@ -1384,29 +1370,29 @@ async function buildPdf(kind,doc){
   function line(x1,y1,x2,y2,color,width){ops.push((color||GREY)+' RG '+(width||1)+' w '+x1+' '+Math.round(y1)+' m '+x2+' '+Math.round(y2)+' l S');}
   function newPage(){pages.push(ops.join('\n'));ops=[];y=800;}
   function need(h){if(y-h<60)newPage();}
-  /* en-tête compact : petit logo, infos entreprise regroupées à côté */
-  let headBottom=742;
+  /* en-tête très compact : petit logo, infos entreprise regroupées à côté */
+  let headBottom=748;
   if(logo){
-    const lw=92,lh=Math.round(92*logo.h/logo.w);
+    const lw=72,lh=Math.round(72*logo.h/logo.w);
     ops.push('q '+lw+' 0 0 '+lh+' 42 '+(800-lh)+' cm /Im1 Do Q');
     headBottom=Math.min(headBottom,800-lh);
   }
-  text(553,796,kind==='facture'?'FACTURE':'DEVIS',22,true,NAVY,true);
-  text(553,774,doc.number||'',16,true,ORANGE,true);
-  text(553,758,'Date : '+fmtDate(doc.date),9.5,false,BLACK,true);
-  if(kind==='devis')text(553,746,'Validité : '+(doc.validityDays||15)+' jours',9.5,false,BLACK,true);
-  else text(553,746,'Échéance : '+fmtDate(doc.dueDate),9.5,false,BLACK,true);
+  text(553,798,kind==='facture'?'FACTURE':'DEVIS',19,true,NAVY,true);
+  text(553,779,doc.number||'',14,true,ORANGE,true);
+  text(553,765,'Date : '+fmtDate(doc.date),8.5,false,BLACK,true);
+  if(kind==='devis')text(553,754,'Validité : '+(doc.validityDays||15)+' jours',8.5,false,BLACK,true);
+  else text(553,754,'Échéance : '+fmtDate(doc.dueDate),8.5,false,BLACK,true);
   const headLines=[
-    [s.company,11,true],
-    [s.owner+' — '+s.legal,9,false],
-    [s.address,9,false],
-    ['SIRET : '+s.siret+' · '+s.rcs,9,false],
-    [[s.phone?'Tél : '+s.phone:'',s.email||''].filter(Boolean).join(' · '),9,false],
-    [[s.website||'',s.decennale?'Assurance décennale : '+s.decennale:''].filter(Boolean).join(' · '),9,false]
+    [s.company,10,true],
+    [s.owner+' — '+s.legal,8.2,false],
+    [s.address,8.2,false],
+    ['SIRET : '+s.siret+' · '+s.rcs,8.2,false],
+    [[s.phone?'Tél : '+s.phone:'',s.email||''].filter(Boolean).join(' · '),8.2,false],
+    [[s.website||'',s.decennale?'Assurance décennale : '+s.decennale:''].filter(Boolean).join(' · '),8.2,false]
   ].filter(([l])=>l);
-  let hy=796;
+  let hy=798;
   headLines.forEach(([l,size,bold])=>{
-    wrapPdf(l,272,size,bold).forEach(wl=>{text(146,hy,wl,size,bold,NAVY);hy-=size+2.5;});
+    wrapPdf(l,296,size,bold).forEach(wl=>{text(122,hy,wl,size,bold,NAVY);hy-=size+2;});
   });
   headBottom=Math.min(headBottom,hy+4);
   y=headBottom-8;
@@ -1665,7 +1651,7 @@ async function refreshAllSignatures(){
 /* ============ Réglages ============ */
 function settingsHTML(){
   const s=S.settings,year=new Date().getFullYear();
-  return '<h1>Réglages</h1>'+
+  return '<h1>Réglages</h1><p class="muted">'+APP_VERSION+'</p>'+
   '<div class="card"><h2>Mon entreprise</h2>'+
   '<div style="background:#fff;border-radius:14px;padding:12px;text-align:center"><img src="'+esc(logoSrc())+'" style="max-height:150px;max-width:90%;object-fit:contain" alt="Logo"></div>'+
   '<label>Changer mon logo</label><input type="file" accept="image/*" onchange="uploadLogo(this)">'+
@@ -1810,7 +1796,19 @@ render();
 if(configAppliedAtStartup){hideSplash();toast('✅ Envoi par mail configuré',6000);}
 window.addEventListener('hashchange',()=>{if(applyConfigFromHash()){hideSplash();render();}});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
-  navigator.serviceWorker.register('sw.js').catch(()=>{});
+  const hadController=!!navigator.serviceWorker.controller;
+  let reloadingForUpdate=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    /* Nouvelle version activée : un seul rechargement, seulement en cas de
+       mise à jour (pas à la première installation). Les données restent
+       dans localStorage et le devis en cours est autosauvegardé (pagehide). */
+    if(!hadController||reloadingForUpdate)return;
+    reloadingForUpdate=true;
+    location.reload();
+  });
+  navigator.serviceWorker.register('sw.js')
+    .then(reg=>reg.update())
+    .catch(()=>{});
 }
 refreshAllSignatures();
 </script>

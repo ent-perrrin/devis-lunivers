@@ -1,7 +1,7 @@
 /* Service worker — appli Devis L'Univers de la Rénovation
    Cache l'appli pour l'ouvrir vite et hors ligne.
    Les données (clients, devis) restent dans localStorage, jamais dans ce cache. */
-const CACHE = 'devis-lunivers-v9';
+const CACHE = 'devis-lunivers-v10';
 const ASSETS = [
   './',
   './index.html',
@@ -20,8 +20,20 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
+      .then(keys => {
+        const isUpdate = keys.some(k => k !== CACHE);
+        return Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+          .then(() => self.clients.claim())
+          .then(() => {
+            /* Mise à jour (ancien cache présent) : recharger les pages
+               ouvertes une fois pour quitter l'ancienne version. À la
+               première installation, aucun rechargement. L'activation
+               n'a lieu qu'au changement de version : pas de boucle. */
+            if (!isUpdate) return;
+            return self.clients.matchAll({type: 'window'})
+              .then(clients => Promise.all(clients.map(c => c.navigate(c.url).catch(() => {}))));
+          });
+      })
   );
 });
 
