@@ -86,7 +86,9 @@ table{width:100%;border-collapse:collapse}
 th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 td.num,th.num{text-align:right;white-space:nowrap}
 .preview{background:#fff;color:#14243E;border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);font-size:15px}
-.preview img.logo{max-height:90px;max-width:240px;object-fit:contain}
+.preview img.logo{max-height:56px;max-width:150px;object-fit:contain}
+.preview .doc-head{font-size:13px;line-height:1.32}
+.preview .doc-head h2{font-size:22px;line-height:1.08}
 .preview h2{color:var(--navy);margin:6px 0}
 .preview .orange{color:var(--orange)}
 .modal-bg{position:fixed;inset:0;background:rgba(10,20,40,.55);z-index:100;display:flex;align-items:flex-end;justify-content:center}
@@ -103,8 +105,10 @@ td.num,th.num{text-align:right;white-space:nowrap}
 .mini-panel{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
 .mini-panel h3{margin-top:0;color:var(--navy)}
 [data-theme="dark"] .mini-panel h3{color:#9FC1F5}
-.catalog-buttons{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
-.catalog-buttons .btn{flex:1 1 44%}
+.catalog-suggest{display:flex;gap:7px;flex-wrap:wrap;margin:7px 0 2px}
+.catalog-suggest button{min-height:40px;padding:7px 11px;border-radius:999px;border:1px solid var(--orange);background:rgba(240,122,26,.10);color:var(--text);font-weight:650;font-size:14px;text-align:left}
+.autosave-status{color:var(--muted);font-size:13px;font-weight:600;margin:8px 0 2px}
+.autosave-status.warn{color:var(--bad)}
 .line-total{text-align:right;font-weight:700;margin-top:8px}
 .stat-icon{font-size:24px;line-height:1}
 .check{display:flex;align-items:center;gap:10px;font-weight:600;margin:12px 0}
@@ -216,7 +220,7 @@ if(!Array.isArray(S.clients))S.clients=[];
 if(!Array.isArray(S.quotes))S.quotes=[];
 if(!Array.isArray(S.invoices))S.invoices=[];
 if(migrateCatalogOnce(S)){try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){}}
-function save(){ try{localStorage.setItem(LS_KEY,JSON.stringify(S));return true;}catch(e){toast('⚠️ Mémoire pleine : exporte une sauvegarde ou supprime des photos.');return false;} }
+function save(silent){ try{localStorage.setItem(LS_KEY,JSON.stringify(S));return true;}catch(e){if(!silent)toast('⚠️ Mémoire pleine : exporte une sauvegarde ou supprime des photos.');return false;} }
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,9);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function eur(n){return (Math.round((+n||0)*100)/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});}
@@ -320,6 +324,8 @@ const ui={qFilter:'tous',qSearch:'',cSearch:'',iFilter:'toutes',qClientSearch:''
 const TABS=[['accueil','🏠','Accueil'],['clients','👥','Clients'],['devis','📄','Devis'],['factures','🧾','Factures'],['reglages','⚙️','Réglages']];
 function hideSplash(){document.getElementById('splash').classList.add('hide');}
 setTimeout(hideSplash,2200);
+window.addEventListener('pagehide',()=>{if(editingQuote)autosaveQuote();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&editingQuote)autosaveQuote();});
 function applyTheme(){
   document.documentElement.dataset.theme=S.settings.theme==='dark'?'dark':'light';
   document.getElementById('themeBtn').textContent=S.settings.theme==='dark'?'☀️':'🌙';
@@ -328,7 +334,7 @@ function applyTheme(){
   document.getElementById('headName').textContent=S.settings.company;
 }
 function toggleTheme(){S.settings.theme=S.settings.theme==='dark'?'light':'dark';save();applyTheme();}
-function go(t){tab=t;editingQuote=null;render();window.scrollTo(0,0);}
+function go(t){if(editingQuote)autosaveQuote();tab=t;editingQuote=null;render();window.scrollTo(0,0);}
 function render(){
   applyTheme();
   document.getElementById('mainNav').innerHTML=TABS.map(([k,ic,lb])=>
@@ -561,7 +567,7 @@ function quotesHTML(){
   let list=[...S.quotes].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   if(ui.qFilter!=='tous') list=list.filter(q=>q.status===ui.qFilter);
   const s=ui.qSearch.toLowerCase();
-  if(s) list=list.filter(q=>((q.number||'')+' '+clientName(getClient(q.clientId))+' '+(q.object||'')).toLowerCase().includes(s));
+  if(s) list=list.filter(q=>((q.number||'')+' '+clientName(docClient(q))+' '+(q.object||'')).toLowerCase().includes(s));
   const filters=[['tous','Tous'],['attente','En attente'],['accepte','Acceptés'],['refuse','Refusés'],['brouillon','Brouillons']];
   return '<h1>Mes devis</h1>'+
   '<button class="btn btn-primary btn-block" onclick="newQuote()">➕ Nouveau devis</button>'+
@@ -570,7 +576,7 @@ function quotesHTML(){
   (list.length?'<div class="grid">'+list.map(q=>{
     const t=quoteTotals(q), left=validityLeft(q), st=QSTATUS[q.status]||QSTATUS.brouillon;
     return '<div class="card"><div class="item-head"><div><div class="num">'+esc(q.number||'Brouillon')+'</div>'+
-    '<div><b>'+esc(clientName(getClient(q.clientId)))+'</b></div><div class="muted">'+esc(q.object||'')+'</div>'+
+    '<div><b>'+esc(clientName(docClient(q)))+'</b></div><div class="muted">'+esc(q.object||'')+'</div>'+
     '<div class="muted">Le '+esc(fmtDate(q.date))+(q.status==='attente'?' · validité : '+(left>=0?'encore '+left+' jour(s)':'dépassée de '+(-left)+' jour(s)'):'')+'</div>'+
     '<div>'+sigChip(q)+'</div></div>'+
     '<div style="text-align:right"><span class="chip '+st[1]+'">'+st[0]+'</span><div class="amount">'+eur(t.ttc)+'</div></div></div>'+
@@ -609,28 +615,8 @@ function filterQuoteClients(value){
 function selectQuoteClient(id){
   readQuoteForm();
   editingQuote.clientId=id||'';
+  autosaveQuote(true);
   render();
-}
-function catalogPrestationForm(){
-  readQuoteForm();
-  modal('<h2>Ajouter une prestation</h2>'+
-  '<p class="muted">Elle sera enregistrée dans tes prestations et réutilisable sur tes prochains devis.</p>'+
-  '<label>Nom de la prestation</label><input id="cat-name" placeholder="Ex : Nettoyage de toiture">'+
-  '<label>Détail</label><input id="cat-detail" placeholder="Précisions (optionnel)">'+
-  '<div class="row2"><div><label>Unité</label><select id="cat-unit">'+UNITS.map(u=>'<option'+(u==='m²'?' selected':'')+'>'+u+'</option>').join('')+'</select></div>'+
-  '<div><label>Prix (€)</label><input id="cat-price" type="number" step="0.01" min="0" value="0"></div></div>'+
-  '<div class="btn-row"><button class="btn btn-ghost" onclick="closeModal()">Annuler</button>'+
-  '<button class="btn btn-primary" onclick="saveCatalogPrestation()">💾 Enregistrer la prestation</button></div>');
-  const input=document.getElementById('cat-name'); if(input)input.focus();
-}
-function saveCatalogPrestation(){
-  const v=id=>document.getElementById(id).value.trim();
-  const item={name:v('cat-name'),detail:v('cat-detail'),unit:v('cat-unit')||'m²',price:+v('cat-price')||0};
-  if(!item.name){toast('Mets le nom de la prestation.');return;}
-  const existing=S.settings.catalog.find(c=>normalizeSearch(c.name)===normalizeSearch(item.name));
-  if(existing)Object.assign(existing,item);else S.settings.catalog.push(item);
-  editingQuote.lines.push({name:item.name,detail:item.detail,qty:1,unit:item.unit,price:item.price});
-  save();closeModal();render();toast('✅ Prestation enregistrée et ajoutée au devis.');
 }
 function saveLineAsCatalog(i){
   readQuoteForm();
@@ -639,7 +625,7 @@ function saveLineAsCatalog(i){
   const item={name:String(line.name).trim(),detail:line.detail||'',unit:line.unit||'m²',price:+line.price||0};
   const existing=S.settings.catalog.find(c=>normalizeSearch(c.name)===normalizeSearch(item.name));
   if(existing)Object.assign(existing,item);else S.settings.catalog.push(item);
-  save();render();toast('✅ Prestation enregistrée dans tes prestations.');
+  save();autosaveQuote(true);render();toast('✅ Prestation enregistrée dans tes prestations.');
 }
 function blankQuote(clientId){
   return {id:null,number:'',clientId:clientId||'',newClient:{first:'',last:'',address:'',phone:'',email:''},
@@ -655,12 +641,12 @@ function openQuote(id){
   if(!Array.isArray(editingQuote.lines)||!editingQuote.lines.length)
     editingQuote.lines=[{name:'',detail:'',qty:1,unit:'m²',price:0}];
   editingQuote.photos=quotePhotos(editingQuote);
-  editingQuote.newClient={first:'',last:'',address:'',phone:'',email:''};
+  editingQuote.newClient=Object.assign({first:'',last:'',address:'',phone:'',email:''},editingQuote.newClient||{});
   tab='devis';render();
 }
 function lineRowHTML(l,i){
   return '<div class="line-card"><b class="cond" style="font-size:18px">Ligne '+(i+1)+'</b>'+
-  '<label>Description de la prestation</label><input data-lf="name" data-i="'+i+'" value="'+esc(l.name)+'" placeholder="Écris ta prestation" list="catalogList">'+
+  '<label>Description de la prestation</label><input data-lf="name" data-i="'+i+'" value="'+esc(l.name)+'" placeholder="Écris ta prestation" autocomplete="off">'+catalogSuggestionsHTML(i,l.name)+
   '<label>Détail</label><input data-lf="detail" data-i="'+i+'" value="'+esc(l.detail||'')+'" placeholder="Précisions (optionnel)">'+
   '<div class="row3"><div><label>Quantité</label><input data-lf="qty" data-i="'+i+'" type="number" step="0.01" min="0" value="'+esc(l.qty)+'"></div>'+
   '<div><label>Unité</label><select data-lf="unit" data-i="'+i+'">'+UNITS.map(u=>'<option'+(u===l.unit?' selected':'')+'>'+u+'</option>').join('')+'</select></div>'+
@@ -671,6 +657,29 @@ function lineRowHTML(l,i){
   '<button onclick="lineDup('+i+')">📋 Dupliquer</button><button onclick="lineDel('+i+')">🗑️ Supprimer</button></div></div>';
 }
 
+function catalogSuggestionsHTML(i,query){
+  const q=normalizeSearch(query);
+  const matches=S.settings.catalog.map((c,ci)=>({c,ci}))
+    .filter(({c})=>!q||q.split(/\s+/).every(w=>normalizeSearch(c.name+' '+(c.detail||'')).includes(w)));
+  const shown=matches.slice(0,8);
+  if(!shown.length)return '<div class="catalog-suggest" id="catalog-suggest-'+i+'"></div>';
+  return '<div class="catalog-suggest" id="catalog-suggest-'+i+'">'+shown.map(({c,ci})=>
+    '<button type="button" onclick="applyCatalogToLine('+i+','+ci+')">👉 '+esc(c.name)+
+    (c.price?' · '+eur(c.price)+(c.unit?' / '+esc(c.unit):''):'')+'</button>').join('')+'</div>';
+}
+function refreshCatalogSuggestions(i){
+  const box=document.getElementById('catalog-suggest-'+i);
+  if(box)box.outerHTML=catalogSuggestionsHTML(i,editingQuote.lines[i]?editingQuote.lines[i].name:'');
+}
+function applyCatalogToLine(i,ci){
+  readQuoteForm();
+  const c=S.settings.catalog[ci], line=editingQuote.lines[i];
+  if(!c||!line)return;
+  line.name=c.name; line.detail=c.detail||''; line.unit=c.unit||line.unit||'m²'; line.price=+c.price||0;
+  autosaveQuote(true);
+  render();
+  toast('✅ Prestation remplie : '+c.name);
+}
 function quoteEditorHTML(){
   const q=editingQuote, year=new Date(q.date||todayISO()).getFullYear();
   const provNum=q.number||nextNumber('D',year,S.settings.nextQuote);
@@ -685,12 +694,12 @@ function quoteEditorHTML(){
       '</span><span>'+(c.id===q.clientId?'✅':'›')+'</span></button>';
   }).join('');
   const hasVisibleClient=S.clients.some(c=>clientMatchesSearch(c,ui.qClientSearch));
-  const catalogButtons=S.settings.catalog.length
-    ? '<div class="catalog-buttons">'+S.settings.catalog.map((c,i)=>'<button class="btn btn-ghost" onclick="addCatalogLine('+i+')">➕ '+esc(c.name)+(c.price?' · '+eur(c.price):'')+'</button>').join('')+'</div>'
-    : '<p class="muted">Aucune prestation enregistrée pour le moment. Ajoute la tienne, elle restera disponible pour tes prochains devis.</p>';
-  return '<button class="btn btn-ghost" onclick="editingQuote=null;render()">⬅️ Retour aux devis</button>'+
+  const catalogHint=S.settings.catalog.length
+    ? '<p class="muted">Écris ta prestation sur la ligne : tes prestations enregistrées apparaissent en dessous, touche-en une pour remplir la ligne toute seule.</p>'
+    : '<p class="muted">Écris ta prestation sur la ligne, puis « Enregistrer la prestation » pour la réutiliser sur tes prochains devis.</p>';
+  return '<button class="btn btn-ghost" onclick="leaveQuoteEditor()">⬅️ Retour aux devis</button>'+
   '<h1>Devis '+esc(provNum)+'</h1><div>'+sigChip(q)+'</div>'+
-  '<datalist id="catalogList">'+S.settings.catalog.map(c=>'<option value="'+esc(c.name)+'">').join('')+'</datalist>'+
+  '<div class="autosave-status" id="autosaveStatus">'+(q.id?'✅ Enregistré automatiquement':'✏️ Le devis s\'enregistre tout seul dès que tu écris')+'</div>'+
   '<div class="editor-grid"><div>'+
   '<div class="card"><h2>Le client</h2>'+
   '<label>Numéro du devis</label><input id="q-number" value="'+esc(provNum)+'" autocomplete="off">'+
@@ -716,8 +725,7 @@ function quoteEditorHTML(){
   '<div><label>Début prévu</label><input id="q-start" type="date" value="'+esc(q.startDate||'')+'"></div>'+
   '<div><label>Durée</label><input id="q-duration" value="'+esc(q.duration||'')+'" placeholder="Ex : 1 jour"></div></div>'+
   '<label>Validité (jours)</label><input id="q-validity" type="number" min="1" value="'+esc(q.validityDays||15)+'">'+
-  '<h3 style="margin-top:16px">Mes prestations</h3>'+catalogButtons+
-  '<button class="btn btn-navy btn-block" onclick="catalogPrestationForm()">➕ Ajouter une prestation</button>'+
+  '<h3 style="margin-top:16px">Les lignes du devis</h3>'+catalogHint+
   '<div id="linesBox">'+q.lines.map(lineRowHTML).join('')+'</div>'+
   '<button class="btn btn-primary btn-block" onclick="addLine()">➕ Ajouter une ligne</button></div>'+
   quotePhotosHTML(q)+
@@ -735,9 +743,9 @@ function quoteEditorHTML(){
   '<label>Statut</label><select id="q-status">'+Object.entries(QSTATUS).map(([k,v])=>'<option value="'+k+'"'+(q.status===k?' selected':'')+'>'+v[0]+'</option>').join('')+'</select>'+
   '</div></div>'+
   '<div><div class="preview" id="quotePreview">'+docPreviewHTML('devis',q,provNum)+'</div>'+
-  '<div class="btn-row"><button class="btn btn-primary" onclick="saveQuote(true)">💾 Enregistrer</button>'+
-  '<button class="btn btn-navy" onclick="if(saveQuote(false))sendQuoteMail(editingQuote.id)">📩 Envoyer par mail</button></div>'+
-  '<div class="btn-row"><button class="btn btn-ghost" onclick="if(saveQuote(false))downloadPdf(\'devis\',editingQuote.id)">⬇️ PDF</button>'+
+  '<div class="btn-row"><button class="btn btn-primary" onclick="if(saveQuote(false))sendQuoteMail(editingQuote.id)">📩 Envoyer par mail</button>'+
+  '<button class="btn btn-navy" onclick="if(saveQuote(false))downloadPdf(\'devis\',editingQuote.id)">⬇️ Enregistrer le PDF</button></div>'+
+  '<div class="btn-row">'+
   '<button class="btn btn-ghost" onclick="if(saveQuote(false))printDoc(\'devis\',editingQuote.id)">🖨️ Imprimer</button>'+
   '<button class="btn btn-ghost" onclick="duplicateQuote()">📋 Dupliquer</button></div>'+
   '<div class="btn-row"><button class="btn btn-ok" onclick="setQuoteStatus(\'accepte\')">✅ Marquer accepté</button>'+
@@ -749,11 +757,11 @@ function quoteEditorHTML(){
 
 function readQuoteForm(){
   const q=editingQuote, v=id=>{const e=document.getElementById(id);return e?e.value.trim():'';};
-  q.clientId=v('q-client'); q.number=v('q-number')||q.number; q.object=v('q-object'); q.date=v('q-date')||todayISO(); q.startDate=v('q-start');
+  const formClientId=v('q-client'); if(formClientId||!q.clientId)q.clientId=formClientId; q.number=v('q-number')||q.number; q.object=v('q-object'); q.date=v('q-date')||todayISO(); q.startDate=v('q-start');
   q.duration=v('q-duration'); q.validityDays=+v('q-validity')||15; q.discountPct=+v('q-discount')||0;
   q.depositPct=+v('q-deposit')||0; q.ambName=v('q-ambname'); q.ambType=v('q-ambtype'); q.ambValue=+v('q-ambvalue')||0;
   q.paymentTerms=v('q-payment'); q.notes=v('q-notes'); q.cancelTerms=v('q-cancel'); q.status=v('q-status')||'brouillon';
-  if(!q.clientId) q.newClient={first:v('nc-first'),last:v('nc-last'),address:v('nc-address'),phone:v('nc-phone'),email:v('nc-email')};
+  if(document.getElementById('nc-last')) q.newClient={first:v('nc-first'),last:v('nc-last'),address:v('nc-address'),phone:v('nc-phone'),email:v('nc-email')};
   document.querySelectorAll('[data-lf]').forEach(el=>{
     const i=+el.dataset.i,f=el.dataset.lf;
     q.lines[i][f]=(f==='qty'||f==='price')?(+el.value||0):el.value;
@@ -773,55 +781,78 @@ function refreshPreview(){
     if(tot) tot.textContent='Total de la ligne : '+eur((+l.qty||0)*(+l.price||0));
   });
 }
+let autosaveTimer=null;
+function setAutosaveStatus(msg,warn){
+  const el=document.getElementById('autosaveStatus');
+  if(el){el.textContent=msg;el.classList.toggle('warn',!!warn);}
+}
+function scheduleQuoteAutosave(){
+  setAutosaveStatus('✏️ Enregistrement automatique…');
+  clearTimeout(autosaveTimer);
+  autosaveTimer=setTimeout(()=>autosaveQuote(),600);
+}
 function bindQuoteEditor(){
   bindAddressInputs();
   document.querySelectorAll('#app input,#app select,#app textarea').forEach(el=>{
     if(el.id==='q-client-search'||el.id==='q-client')return;
-    el.addEventListener('input',refreshPreview); el.addEventListener('change',refreshPreview);
+    if(el.type==='file')return;
+    el.addEventListener('input',()=>{refreshPreview();scheduleQuoteAutosave();});
+    el.addEventListener('change',()=>{refreshPreview();scheduleQuoteAutosave();});
   });
-  document.querySelectorAll('[data-lf="name"]').forEach(el=>el.addEventListener('change',()=>{
-    const c=S.settings.catalog.find(x=>normalizeSearch(x.name)===normalizeSearch(el.value));
-    if(c){const i=+el.dataset.i;editingQuote.lines[i].unit=c.unit;if(c.detail&&!editingQuote.lines[i].detail)editingQuote.lines[i].detail=c.detail;if(c.price)editingQuote.lines[i].price=c.price;render();}
-  }));
+  document.querySelectorAll('[data-lf="name"]').forEach(el=>{
+    el.addEventListener('input',()=>refreshCatalogSuggestions(+el.dataset.i));
+    el.addEventListener('focus',()=>refreshCatalogSuggestions(+el.dataset.i));
+  });
 }
-function addLine(){readQuoteForm();editingQuote.lines.push({name:'',detail:'',qty:1,unit:'m²',price:0});render();}
-function addCatalogLine(i){readQuoteForm();const c=S.settings.catalog[i];editingQuote.lines.push({name:c.name,detail:c.detail||'',qty:1,unit:c.unit,price:c.price||0});render();}
-function lineMove(i,d){readQuoteForm();const L=editingQuote.lines,j=i+d;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];render();}
-function lineDup(i){readQuoteForm();editingQuote.lines.splice(i+1,0,JSON.parse(JSON.stringify(editingQuote.lines[i])));render();}
+function leaveQuoteEditor(){
+  autosaveQuote();
+  editingQuote=null;tab='devis';render();
+}
+function addLine(){readQuoteForm();editingQuote.lines.push({name:'',detail:'',qty:1,unit:'m²',price:0});autosaveQuote(true);render();}
+function lineMove(i,d){readQuoteForm();const L=editingQuote.lines,j=i+d;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];autosaveQuote(true);render();}
+function lineDup(i){readQuoteForm();editingQuote.lines.splice(i+1,0,JSON.parse(JSON.stringify(editingQuote.lines[i])));autosaveQuote(true);render();}
 function lineDel(i){
   if(!confirm('Supprimer cette ligne ?'))return;
   readQuoteForm();editingQuote.lines.splice(i,1);
   if(!editingQuote.lines.length)editingQuote.lines.push({name:'',detail:'',qty:1,unit:'m²',price:0});
-  render();
+  autosaveQuote(true);render();
 }
 
-/* ============ Photos du chantier (devis) ============ */
-const MAX_QUOTE_PHOTOS=6;
+/* ============ Photos du chantier (devis et factures) ============ */
+const MAX_DOC_PHOTOS=6;
+const MAX_QUOTE_PHOTOS=MAX_DOC_PHOTOS;
 /* Après compression, chaque photo tient en ~390 Ko maximum (data URL JPEG) :
    6 photos ≈ 2,3 Mo, pour rester loin de la limite de stockage du téléphone. */
 const MAX_PHOTO_DATA_CHARS=520000;
-function quotePhotos(doc){
+function docPhotos(doc){
   if(!doc||!Array.isArray(doc.photos))return [];
   return doc.photos.filter(ph=>ph&&typeof ph.data==='string'&&/^data:image\/jpeg;base64,/.test(ph.data))
-    .slice(0,MAX_QUOTE_PHOTOS)
+    .slice(0,MAX_DOC_PHOTOS)
     .map(ph=>({id:ph.id||uid(),data:ph.data,w:+ph.w||0,h:+ph.h||0,name:String(ph.name||'photo.jpg')}));
 }
-function quotePhotosHTML(q){
-  const photos=quotePhotos(q);
+function quotePhotos(doc){return docPhotos(doc);}
+function docPhotosHTML(kind,doc){
+  const isInvoice=kind==='facture';
+  const photos=docPhotos(doc);
+  const viewFn=isInvoice?"viewInvoicePhoto('"+doc.id+"',":'viewQuotePhoto(';
+  const addFn=isInvoice?"addInvoicePhotos(this,'"+doc.id+"')":'addQuotePhotos(this)';
   const thumbs=photos.map((ph,i)=>
-    '<button type="button" class="photo-thumb" onclick="viewQuotePhoto(\''+ph.id+'\')" aria-label="Voir la photo '+(i+1)+' en grand">'+
+    '<button type="button" class="photo-thumb" onclick="'+viewFn+'\''+ph.id+'\')" aria-label="Voir la photo '+(i+1)+' en grand">'+
     '<img src="'+ph.data+'" alt="Photo du chantier '+(i+1)+'"><span>Photo '+(i+1)+'</span></button>').join('');
-  return '<div class="card"><h2>📷 Photos du chantier</h2>'+
-  '<p class="muted">Ajoute les photos pour ton client : elles seront dans le PDF du devis, en annexe, et envoyées avec le mail. '+
-  photos.length+' / '+MAX_QUOTE_PHOTOS+' photos. Elles sont réduites automatiquement pour ne pas remplir ton téléphone.</p>'+
+  return '<div class="card"><h2>📷 '+(isInvoice?'Photos après chantier':'Photos du chantier')+'</h2>'+
+  '<p class="muted">'+(isInvoice
+    ?'Ajoute les photos après chantier pour ton client : elles seront dans le PDF de la facture, en annexe. '
+    :'Ajoute les photos pour ton client : elles seront dans le PDF du devis, en annexe, et envoyées avec le mail. ')+
+  photos.length+' / '+MAX_DOC_PHOTOS+' photos. Elles sont réduites automatiquement pour ne pas remplir ton téléphone.</p>'+
   (photos.length?'<div class="photo-grid">'+thumbs+'</div>'
-    :'<div class="photo-empty">Aucune photo pour ce devis.<br>Prends le chantier en photo ou choisis dans ta galerie.</div>')+
-  (photos.length<MAX_QUOTE_PHOTOS
+    :'<div class="photo-empty">Aucune photo pour '+(isInvoice?'cette facture':'ce devis')+'.<br>Prends le chantier en photo ou choisis dans ta galerie.</div>')+
+  (photos.length<MAX_DOC_PHOTOS
     ?'<label class="btn btn-navy btn-block" style="margin:0">📷 Ajouter des photos'+
-     '<input type="file" accept="image/*" multiple style="display:none" onchange="addQuotePhotos(this)"></label>'
-    :'<p class="muted">Maximum atteint : '+MAX_QUOTE_PHOTOS+' photos par devis. Supprime-en une pour en ajouter une autre.</p>')+
+     '<input type="file" accept="image/*" multiple style="display:none" onchange="'+addFn+'"></label>'
+    :'<p class="muted">Maximum atteint : '+MAX_DOC_PHOTOS+' photos par '+(isInvoice?'facture':'devis')+'. Supprime-en une pour en ajouter une autre.</p>')+
   '</div>';
 }
+function quotePhotosHTML(q){return docPhotosHTML('devis',q);}
 function loadPhotoImage(file){
   return new Promise((resolve,reject)=>{
     const url=URL.createObjectURL(file);
@@ -851,20 +882,26 @@ async function compressPhotoFile(file){
   if(!best||best.data.length>MAX_PHOTO_DATA_CHARS*1.4)throw new Error('photo trop lourde même après réduction');
   return best;
 }
-/* Si le devis est déjà enregistré, ses photos sont sauvegardées tout de suite.
-   En cas de mémoire pleine, on revient en arrière proprement. */
+/* Les photos sont sauvegardées tout de suite : le devis s'enregistre
+   automatiquement, même s'il vient d'être créé. En cas de mémoire pleine,
+   on revient en arrière proprement. */
 function syncQuotePhotos(previous){
   const q=editingQuote;
-  if(!q||!q.id)return true;
+  if(!q)return true;
+  if(!q.id){
+    if(autosaveQuote())return true;
+    q.photos=previous;
+    return false;
+  }
   const stored=S.quotes.find(x=>x.id===q.id);
-  if(!stored)return true;
+  if(!stored)return autosaveQuote();
   const oldStored=stored.photos;
   stored.photos=JSON.parse(JSON.stringify(q.photos));
   stored.updatedAt=Date.now();
-  if(save())return true;
+  if(save(true))return true;
   stored.photos=oldStored;
   q.photos=previous;
-  save();
+  save(true);
   return false;
 }
 async function addQuotePhotos(input){
@@ -890,7 +927,7 @@ async function addQuotePhotos(input){
     return;
   }
   render();
-  if(added)toast('✅ '+added+' photo'+(added>1?'s':'')+' ajoutée'+(added>1?'s':'')+(q.id?' et enregistrée'+(added>1?'s':''):' — pense à enregistrer le devis')+'.'+
+  if(added)toast('✅ '+added+' photo'+(added>1?'s':'')+' ajoutée'+(added>1?'s':'')+' et enregistrée'+(added>1?'s':'')+'.'+
     (files.length>slots?' Maximum '+MAX_QUOTE_PHOTOS+' photos : les autres n\'ont pas été prises.':''));
   if(failed)toast('⚠️ '+failed+' photo'+(failed>1?'s':'')+' illisible'+(failed>1?'s':'')+', non ajoutée'+(failed>1?'s':'')+'.');
 }
@@ -914,24 +951,40 @@ function deleteQuotePhoto(id){
   if(!syncQuotePhotos(previous)){render();toast('⚠️ Suppression impossible : mémoire pleine.');return;}
   render();toast('Photo supprimée du devis.');
 }
-function saveQuote(announce){
-  const q=readQuoteForm();
-  if(!q.clientId){
-    if(!q.newClient.first&&!q.newClient.last){toast('Mets le nom du client avant d\'enregistrer.');return false;}
-    q.clientId=findOrCreateClient(q.newClient).id;
+function quoteHasContent(q){
+  const nc=q.newClient||{};
+  return !!(q.id||q.clientId||nc.first||nc.last||nc.address||nc.phone||nc.email||q.object||
+    (q.lines||[]).some(l=>String(l.name||'').trim()||String(l.detail||'').trim()||+l.price>0)||
+    docPhotos(q).length);
+}
+/* Enregistrement du devis. En mode automatique (autosave), un brouillon
+   incomplet est quand même gardé (nouveau client pas encore créé), sans
+   message qui dérange pendant la frappe. En mode action (envoi, PDF,
+   facture), le client est créé et les erreurs sont dites clairement. */
+function persistQuote(opts){
+  opts=opts||{};
+  const q=editingQuote;
+  if(!q)return false;
+  if(!opts.skipRead&&document.getElementById('q-object'))readQuoteForm();
+  if(!quoteHasContent(q))return false;
+  if(!opts.autosave){
+    if(!q.clientId){
+      if(!q.newClient.first&&!q.newClient.last){toast('Mets le nom du client avant d\'envoyer.');return false;}
+      q.clientId=findOrCreateClient(q.newClient).id;
+      const hidden=document.getElementById('q-client'); if(hidden)hidden.value=q.clientId;
+    }
+    /* Mettre à jour le prix d'une prestation déjà enregistrée par l'utilisateur.
+       Une ligne libre n'est pas ajoutée au catalogue sans son accord. */
+    q.lines.forEach(l=>{
+      const c=S.settings.catalog.find(x=>normalizeSearch(x.name)===normalizeSearch(l.name));
+      if(c&&l.price){c.price=l.price;c.unit=l.unit;if(l.detail)c.detail=l.detail;}
+    });
   }
-  q.lines=q.lines.filter(l=>l.name||l.price||l.qty);
-  if(!q.lines.length)q.lines=[{name:'',detail:'',qty:1,unit:'m²',price:0}];
-  /* Mettre à jour le prix d'une prestation déjà enregistrée par l'utilisateur.
-     Une ligne libre n'est pas ajoutée au catalogue sans son accord. */
-  q.lines.forEach(l=>{
-    const c=S.settings.catalog.find(x=>normalizeSearch(x.name)===normalizeSearch(l.name));
-    if(c&&l.price){c.price=l.price;c.unit=l.unit;if(l.detail)c.detail=l.detail;}
-  });
   const year=new Date(q.date||todayISO()).getFullYear();
   q.number=String(q.number||'').trim()||nextNumber('D',year,S.settings.nextQuote);
   if(S.quotes.some(x=>x.id!==q.id&&normalizeSearch(x.number)===normalizeSearch(q.number))){
-    toast('⚠️ Le numéro '+q.number+' est déjà utilisé par un autre devis. Change-le.');
+    if(opts.autosave)setAutosaveStatus('⚠️ Numéro '+q.number+' déjà utilisé : change-le pour enregistrer.',true);
+    else toast('⚠️ Le numéro '+q.number+' est déjà utilisé par un autre devis. Change-le.');
     return false;
   }
   const numberMatch=q.number.match(/^D-(\d{4})-(\d+)$/i);
@@ -940,24 +993,40 @@ function saveQuote(announce){
     if(numberValue>=(S.settings.nextQuote[numberYear]||1))
       S.settings.nextQuote[numberYear]=numberValue+1;
   }
+  if(!Array.isArray(q.lines)||!q.lines.length)q.lines=[{name:'',detail:'',qty:1,unit:'m²',price:0}];
+  q.photos=docPhotos(q);
+  q.updatedAt=Date.now();
+  const copy=JSON.parse(JSON.stringify(q));
   if(!q.id){
-    q.id=uid();
-    const copy=JSON.parse(JSON.stringify(q)); delete copy.newClient;
+    q.id=uid(); copy.id=q.id;
     S.quotes.push(copy);
   }else{
     const idx=S.quotes.findIndex(x=>x.id===q.id);
-    const copy=JSON.parse(JSON.stringify(q)); delete copy.newClient;
     if(idx>=0)S.quotes[idx]=copy; else S.quotes.push(copy);
   }
-  q.updatedAt=Date.now(); save();
-  if(announce){toast('✅ Devis '+q.number+' enregistré.');render();}
+  if(!save(true)){
+    if(opts.autosave)setAutosaveStatus('⚠️ Mémoire pleine : devis non enregistré. Exporte une sauvegarde ou supprime des photos.',true);
+    else toast('⚠️ Mémoire pleine : exporte une sauvegarde ou supprime des photos.');
+    return false;
+  }
+  if(opts.autosave)setAutosaveStatus('✅ Enregistré automatiquement');
   return true;
+}
+function autosaveQuote(skipRead){
+  clearTimeout(autosaveTimer);
+  if(!editingQuote)return false;
+  return persistQuote({autosave:true,skipRead:!!skipRead});
+}
+function saveQuote(announce){
+  const ok=persistQuote({autosave:false});
+  if(ok&&announce){toast('✅ Devis '+editingQuote.number+' enregistré.');render();}
+  return ok;
 }
 function duplicateQuote(){
   readQuoteForm();
   const copy=JSON.parse(JSON.stringify(editingQuote));
   copy.id=null;copy.number='';copy.status='brouillon';copy.date=todayISO();copy.signature={status:'',token:''};
-  editingQuote=copy;render();toast('Copie créée : enregistre-la pour lui donner un numéro.');
+  editingQuote=copy;autosaveQuote(true);render();toast('✅ Copie créée et enregistrée automatiquement.');
 }
 function setQuoteStatus(st){readQuoteForm();editingQuote.status=st;if(saveQuote(false)){toast('Statut : '+QSTATUS[st][0]+'.');render();}}
 async function deleteQuote(id){
@@ -992,11 +1061,11 @@ function docPreviewHTML(kind,doc,number){
   const s=S.settings, c=docClient(doc);
   const t=kind==='facture'?doc.totals:quoteTotals(doc);
   const title=kind==='facture'?'FACTURE':'DEVIS';
-  let h='<div style="display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap">'+
-    '<div><img class="logo" src="'+esc(logoSrc())+'" alt="Logo"><div><b>'+esc(s.company)+'</b><br>'+esc(s.owner)+' — '+esc(s.legal)+'<br>'+esc(s.address)+
-    '<br>SIRET : '+esc(s.siret)+'<br>'+esc(s.rcs)+
-    (s.phone?'<br>Tél : '+esc(s.phone):'')+(s.email?'<br>'+esc(s.email):'')+
-    (s.website?'<br>'+esc(s.website):'')+(s.decennale?'<br>Assurance décennale : '+esc(s.decennale):'')+'</div></div>'+
+  let h='<div class="doc-head" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">'+
+    '<div style="display:flex;gap:10px;align-items:flex-start"><img class="logo" src="'+esc(logoSrc())+'" alt="Logo"><div><b>'+esc(s.company)+'</b><br>'+esc(s.owner)+' — '+esc(s.legal)+'<br>'+esc(s.address)+
+    '<br>SIRET : '+esc(s.siret)+' · '+esc(s.rcs)+
+    ((s.phone||s.email)?'<br>'+[s.phone?'Tél : '+esc(s.phone):'',esc(s.email||'')].filter(Boolean).join(' · '):'')+
+    ((s.website||s.decennale)?'<br>'+[esc(s.website||''),s.decennale?'Assurance décennale : '+esc(s.decennale):''].filter(Boolean).join(' · '):'')+'</div></div>'+
     '<div style="text-align:right"><h2>'+title+'<br><span class="orange">'+esc(number||doc.number||'')+'</span></h2>'+
     '<div>Date : '+esc(fmtDate(doc.date))+'</div>'+
     (kind==='devis'?'<div>Validité : '+(doc.validityDays||15)+' jours</div>':'<div>Échéance : '+esc(fmtDate(doc.dueDate))+'</div>')+
@@ -1027,9 +1096,9 @@ function docPreviewHTML(kind,doc,number){
   if(doc.paymentTerms)h+='<p><b>Paiement :</b> '+esc(doc.paymentTerms)+'</p>';
   if(doc.notes)h+='<p><b>Notes :</b> '+esc(doc.notes)+'</p>';
   if(kind==='devis'&&doc.cancelTerms)h+='<p><b>Annulation :</b> '+esc(doc.cancelTerms)+'</p>';
-  if(kind==='devis'&&quotePhotos(doc).length){
-    h+='<h3 style="color:#1B3A6B;margin-top:20px">Photos du chantier</h3><div class="doc-photos">'+
-      quotePhotos(doc).map((ph,i)=>'<figure><img src="'+ph.data+'" alt="Photo du chantier '+(i+1)+'"><figcaption>Photo '+(i+1)+'</figcaption></figure>').join('')+
+  if(docPhotos(doc).length){
+    h+='<h3 style="color:#1B3A6B;margin-top:20px">'+(kind==='facture'?'Photos après chantier':'Photos du chantier')+'</h3><div class="doc-photos">'+
+      docPhotos(doc).map((ph,i)=>'<figure><img src="'+ph.data+'" alt="Photo du chantier '+(i+1)+'"><figcaption>Photo '+(i+1)+'</figcaption></figure>').join('')+
       '</div>';
   }
   if(kind==='devis'){
@@ -1096,7 +1165,7 @@ function quoteToInvoice(quoteId){
     dueDate:due.toISOString().slice(0,10),lines:JSON.parse(JSON.stringify(q.lines)),
     discountPct:q.discountPct,ambName:q.ambName,ambType:q.ambType,ambValue:q.ambValue,
     totals:quoteTotals(q),depositDeducted:deposit,paidMode:'',paidDate:'',
-    paymentTerms:'Paiement à 30 jours.',notes:q.notes||''};
+    paymentTerms:'Paiement à 30 jours.',notes:q.notes||'',photos:[]};
   S.settings.nextInvoice[year]=((S.settings.nextInvoice[year]||1)+1);
   S.invoices.push(inv);
   if(q.status==='attente'||q.status==='brouillon')q.status='accepte';
@@ -1105,7 +1174,9 @@ function quoteToInvoice(quoteId){
 }
 function invoiceDetail(id){
   const inv=S.invoices.find(x=>x.id===id); if(!inv)return;
+  inv.photos=docPhotos(inv);
   modal('<div class="preview">'+docPreviewHTML('facture',inv,inv.number)+'</div>'+
+  docPhotosHTML('facture',inv)+
   '<div class="btn-row"><button class="btn btn-ghost" onclick="closeModal()">Fermer</button>'+
   '<button class="btn btn-navy" onclick="downloadPdf(\'facture\',\''+id+'\')">⬇️ PDF</button>'+
   '<button class="btn btn-ghost" onclick="printDoc(\'facture\',\''+id+'\')">🖨️ Imprimer</button></div>'+
@@ -1127,6 +1198,50 @@ function saveInvoicePaid(id){
   save();closeModal();render();toast('✅ Facture '+inv.number+' marquée payée.');
 }
 function deleteInvoice(id){S.invoices=S.invoices.filter(i=>i.id!==id);save();render();toast('Facture supprimée.');}
+async function addInvoicePhotos(input,invoiceId){
+  const inv=S.invoices.find(x=>x.id===invoiceId);
+  const files=[...(input.files||[])];
+  input.value='';
+  if(!inv||!files.length)return;
+  inv.photos=docPhotos(inv);
+  const previous=JSON.parse(JSON.stringify(inv.photos));
+  const slots=MAX_DOC_PHOTOS-inv.photos.length;
+  if(slots<=0){toast('⚠️ Maximum '+MAX_DOC_PHOTOS+' photos par facture.');return;}
+  toast('📷 Préparation des photos…');
+  let added=0,failed=0;
+  for(const file of files.slice(0,slots)){
+    try{ inv.photos.push(await compressPhotoFile(file)); added++; }
+    catch(e){ failed++; }
+  }
+  if(added&&!save(true)){
+    inv.photos=previous; save(true); invoiceDetail(invoiceId);
+    toast('⚠️ Mémoire du téléphone pleine : photos non ajoutées. Supprime d\'anciens devis ou exporte une sauvegarde.');
+    return;
+  }
+  invoiceDetail(invoiceId);
+  if(added)toast('✅ '+added+' photo'+(added>1?'s':'')+' ajoutée'+(added>1?'s':'')+' à la facture et enregistrée'+(added>1?'s':'')+'.'+
+    (files.length>slots?' Maximum '+MAX_DOC_PHOTOS+' photos : les autres n\'ont pas été prises.':''));
+  if(failed)toast('⚠️ '+failed+' photo'+(failed>1?'s':'')+' illisible'+(failed>1?'s':'')+', non ajoutée'+(failed>1?'s':'')+'.');
+}
+function viewInvoicePhoto(invoiceId,photoId){
+  const inv=S.invoices.find(x=>x.id===invoiceId); if(!inv)return;
+  const photos=docPhotos(inv);
+  const i=photos.findIndex(ph=>ph.id===photoId);
+  if(i<0)return;
+  modal('<h2>Photo '+(i+1)+' / '+photos.length+'</h2>'+
+    '<img class="photo-full" src="'+photos[i].data+'" alt="Photo après chantier '+(i+1)+'">'+
+    '<div class="btn-row"><button class="btn btn-ghost" onclick="invoiceDetail(\''+invoiceId+'\')">Fermer</button>'+
+    '<button class="btn btn-danger" onclick="confirmBox(\'Supprimer cette photo de la facture ?\',\'Oui, supprimer\',\'deleteInvoicePhoto\',\''+invoiceId+'|'+photoId+'\')">🗑️ Supprimer la photo</button></div>');
+}
+function deleteInvoicePhoto(arg){
+  const parts=String(arg).split('|');
+  const inv=S.invoices.find(x=>x.id===parts[0]); if(!inv)return;
+  const previous=docPhotos(inv);
+  inv.photos=previous.filter(ph=>ph.id!==parts[1]);
+  if(!save(true)){inv.photos=previous;save(true);invoiceDetail(inv.id);toast('⚠️ Suppression impossible : mémoire pleine.');return;}
+  invoiceDetail(inv.id);
+  toast('Photo supprimée de la facture.');
+}
 function relanceInvoice(id){
   const inv=S.invoices.find(x=>x.id===id); if(!inv)return;
   const c=docClient(inv);
@@ -1217,10 +1332,10 @@ async function buildPdf(kind,doc){
   const s=S.settings,c=docClient(doc);
   const t=kind==='facture'?doc.totals:quoteTotals(doc);
   const logo=await logoJpegBytes();
-  const photos=kind==='devis'?quotePhotos(doc).map(ph=>{
+  const photos=docPhotos(doc).map(ph=>{
     const bytes=dataUrlJpegBytes(ph.data);
     return bytes&&ph.w>0&&ph.h>0?{bytes:bytes,w:ph.w,h:ph.h,name:ph.name}:null;
-  }).filter(Boolean):[];
+  }).filter(Boolean);
   const pages=[]; let ops=[],y=800;
   const NAVY='0.106 0.227 0.420',ORANGE='0.941 0.478 0.102',GREY='0.36 0.42 0.51',BLACK='0.08 0.14 0.24';
   function text(x,yy,str,size,bold,color,alignRight){
@@ -1230,19 +1345,33 @@ async function buildPdf(kind,doc){
   function line(x1,y1,x2,y2,color,width){ops.push((color||GREY)+' RG '+(width||1)+' w '+x1+' '+Math.round(y1)+' m '+x2+' '+Math.round(y2)+' l S');}
   function newPage(){pages.push(ops.join('\n'));ops=[];y=800;}
   function need(h){if(y-h<60)newPage();}
-  /* en-tête */
-  if(logo){const lw=150,lh=Math.round(150*logo.h/logo.w);ops.push('q '+lw+' 0 0 '+lh+' 42 '+(842-42-lh)+' cm /Im1 Do Q');y=842-42-lh-16;}
-  else y=790;
-  text(553,790,kind==='facture'?'FACTURE':'DEVIS',26,true,NAVY,true);
-  text(553,762,doc.number||'',20,true,ORANGE,true);
-  text(553,740,'Date : '+fmtDate(doc.date),11,false,BLACK,true);
-  if(kind==='devis')text(553,724,'Validité : '+(doc.validityDays||15)+' jours',11,false,BLACK,true);
-  else text(553,724,'Échéance : '+fmtDate(doc.dueDate),11,false,BLACK,true);
-  const headLines=[s.company,s.owner+' — '+s.legal,s.address,'SIRET : '+s.siret,s.rcs,
-    s.phone?'Tél : '+s.phone:'',s.email||'',s.website||'',s.decennale?'Assurance décennale : '+s.decennale:''].filter(Boolean);
-  headLines.forEach((l,i)=>text(42,y-i*15,l,i===0?14:11,i===0,NAVY));
-  y-=headLines.length*15+14;
-  line(42,y+8,553,y+8,ORANGE,2.5);
+  /* en-tête compact : petit logo, infos entreprise regroupées à côté */
+  let headBottom=742;
+  if(logo){
+    const lw=92,lh=Math.round(92*logo.h/logo.w);
+    ops.push('q '+lw+' 0 0 '+lh+' 42 '+(800-lh)+' cm /Im1 Do Q');
+    headBottom=Math.min(headBottom,800-lh);
+  }
+  text(553,796,kind==='facture'?'FACTURE':'DEVIS',22,true,NAVY,true);
+  text(553,774,doc.number||'',16,true,ORANGE,true);
+  text(553,758,'Date : '+fmtDate(doc.date),9.5,false,BLACK,true);
+  if(kind==='devis')text(553,746,'Validité : '+(doc.validityDays||15)+' jours',9.5,false,BLACK,true);
+  else text(553,746,'Échéance : '+fmtDate(doc.dueDate),9.5,false,BLACK,true);
+  const headLines=[
+    [s.company,11,true],
+    [s.owner+' — '+s.legal,9,false],
+    [s.address,9,false],
+    ['SIRET : '+s.siret+' · '+s.rcs,9,false],
+    [[s.phone?'Tél : '+s.phone:'',s.email||''].filter(Boolean).join(' · '),9,false],
+    [[s.website||'',s.decennale?'Assurance décennale : '+s.decennale:''].filter(Boolean).join(' · '),9,false]
+  ].filter(([l])=>l);
+  let hy=796;
+  headLines.forEach(([l,size,bold])=>{
+    wrapPdf(l,272,size,bold).forEach(wl=>{text(146,hy,wl,size,bold,NAVY);hy-=size+2.5;});
+  });
+  headBottom=Math.min(headBottom,hy+4);
+  y=headBottom-8;
+  line(42,y+6,553,y+6,ORANGE,2);
   text(42,y-12,'Client : '+clientName(c),13,true,BLACK);y-=30;
   [c.address,c.phone?'Tél : '+c.phone:'',c.email||''].filter(Boolean).forEach(l=>{text(42,y,l,11,false,BLACK);y-=15;});
   y-=8;
@@ -1304,14 +1433,14 @@ async function buildPdf(kind,doc){
   /* annexe photos : 2 photos par page A4, après le devis */
   if(photos.length){
     ops=[];y=800;
-    text(42,y,'Photos du chantier',20,true,NAVY);y-=14;
+    text(42,y,kind==='facture'?'Photos après chantier':'Photos du chantier',20,true,NAVY);y-=14;
     line(42,y,553,y,ORANGE,2.5);y-=26;
     photos.forEach((ph,i)=>{
       const maxW=511,maxH=318;
       const scale=Math.min(maxW/ph.w,maxH/ph.h);
       const w=Math.round(ph.w*scale),h=Math.round(ph.h*scale);
       if(y-h-30<52){pages.push(ops.join('\n'));ops=[];y=800;
-        text(42,y,'Photos du chantier (suite)',20,true,NAVY);y-=14;line(42,y,553,y,ORANGE,2.5);y-=26;}
+        text(42,y,(kind==='facture'?'Photos après chantier':'Photos du chantier')+' (suite)',20,true,NAVY);y-=14;line(42,y,553,y,ORANGE,2.5);y-=26;}
       const x=Math.round(42+(maxW-w)/2);
       ops.push('q '+w+' 0 0 '+h+' '+x+' '+(y-h)+' cm /Ph'+(i+1)+' Do Q');
       y-=h+16;
@@ -1524,7 +1653,7 @@ function settingsHTML(){
     '<div><label>Prix (€)</label><input data-cat="price" data-i="'+i+'" type="number" step="0.01" min="0" value="'+esc(c.price)+'"></div></div>'+
     '<button class="btn btn-danger btn-block" style="margin-top:10px" onclick="deleteCatalogPrestation('+i+')">🗑️ Supprimer cette prestation</button></div>').join('')
     :'<p class="muted">Ton catalogue est vide.</p>')+
-  '</div><button class="btn btn-navy btn-block" style="margin-top:12px" onclick="addCatalogPrestation()">➕ Ajouter une prestation</button>'+
+  '</div><button class="btn btn-navy btn-block" style="margin-top:12px" onclick="addCatalogPrestation()">➕ Nouvelle prestation au catalogue</button>'+
   '<button class="btn btn-primary btn-block" style="margin-top:8px" onclick="saveSettings(true)">💾 Enregistrer mes prestations</button></div>'+
   '<div class="card"><h2>Envoi par mail et signature (Google)</h2>'+
   '<p class="muted">Suis le guide d\'installation, puis colle ici l\'adresse de ton programme Google et ta clé secrète. Sans ça, l\'appli te proposera de partager le PDF à la main.</p>'+
