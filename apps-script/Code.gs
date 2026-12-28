@@ -274,5 +274,6 @@ function refuseQuote_(data) {
 function autoriser() {
   MailApp.getRemainingDailyQuota();
   DriveApp.getRootFolder();
+  SpreadsheetApp.getActiveSpreadsheet();
   return 'Autorisations OK';
 }
