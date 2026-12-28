@@ -269,3 +269,10 @@ function refuseQuote_(data) {
   });
   return { ok: true, status: 'refused', refusedAt: refusedAt, refuseReason: reason };
 }
+
+/* ---------- Autorisation (à exécuter une fois dans l'éditeur) ---------- */
+function autoriser() {
+  MailApp.getRemainingDailyQuota();
+  DriveApp.getRootFolder();
+  return 'Autorisations OK';
+}
