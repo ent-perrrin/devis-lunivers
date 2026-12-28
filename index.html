@@ -1137,14 +1137,59 @@ function relanceInvoice(id){
   location.href='mailto:'+encodeURIComponent(c.email||'')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
 }
 /* ============ PDF A4 (généré dans le téléphone, sans librairie) ============ */
+/* Encodage PDF : la police Helvetica du PDF est en WinAnsi (cp1252).
+   Le flux de contenu doit donc contenir des octets WinAnsi, jamais de
+   l'UTF-8 (sinon « é » devient « Ã© »). Tout caractère hors ASCII est
+   écrit en échappement octal \351 etc. dans la chaîne PDF. */
+const PDF_WINANSI_EXTRA={'€':0x80,'‚':0x82,'ƒ':0x83,'„':0x84,'…':0x85,'†':0x86,'‡':0x87,'ˆ':0x88,'‰':0x89,'Š':0x8A,'‹':0x8B,'Œ':0x8C,'Ž':0x8E,'‘':0x91,'’':0x92,'“':0x93,'”':0x94,'•':0x95,'–':0x96,'—':0x97,'˜':0x98,'™':0x99,'š':0x9A,'›':0x9B,'œ':0x9C,'ž':0x9E,'Ÿ':0x9F};
 function pdfText(s){
-  return String(s==null?'':s).replace(/€/g,'EUR').replace(/²/g,'2').replace(/[’‘]/g,"'")
-    .replace(/[^\x20-\x7E\xA0-\xFF]/g,'?');
+  return String(s==null?'':s)
+    .replace(/[\u202F\u2009\u2007\u2002\u2003]/g,'\u00A0')
+    .replace(/\u2212/g,'-').replace(/\u00D7/g,'x')
+    .split('').map(ch=>{
+      const c=ch.charCodeAt(0);
+      if(c>=0x20&&c<=0x7E)return ch;
+      if(c>=0xA0&&c<=0xFF)return ch;
+      if(PDF_WINANSI_EXTRA[ch]!=null)return ch;
+      if(ch==='\n'||ch==='\t')return ' ';
+      return '?';
+    }).join('');
 }
-function pdfEsc(s){return pdfText(s).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');}
-function wrapPdf(text,maxChars){
-  const words=pdfText(text).split(/\s+/).filter(Boolean); const lines=[]; let cur='';
-  for(const w of words){ if((cur+' '+w).trim().length>maxChars){if(cur)lines.push(cur);cur=w;} else cur=(cur+' '+w).trim(); }
+function pdfByte(ch){
+  const c=ch.charCodeAt(0);
+  if(c>=0x20&&c<=0xFF)return c;
+  return PDF_WINANSI_EXTRA[ch]!=null?PDF_WINANSI_EXTRA[ch]:0x3F;
+}
+function pdfEsc(s){
+  return pdfText(s).split('').map(ch=>{
+    if(ch==='\\')return '\\\\';
+    if(ch==='(')return '\\(';
+    if(ch===')')return '\\)';
+    const b=pdfByte(ch);
+    return b<0x20||b>0x7E?'\\'+b.toString(8).padStart(3,'0'):ch;
+  }).join('');
+}
+/* Largeurs réelles Helvetica / Helvetica-Bold (unités AFM /1000),
+   indexées par octet WinAnsi à partir de 32. Sert à aligner à droite
+   et à éviter tout chevauchement, même avec de gros montants. */
+const PDF_W_REG=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,556,556,556,222,556,333,1000,556,556,333,1000,667,333,1000,556,611,556,556,222,222,333,333,350,556,1000,333,1000,500,333,944,556,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500];
+const PDF_W_BOLD=[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,556,556,556,278,556,500,1000,556,556,333,1000,667,333,1000,556,611,556,556,278,278,500,500,350,556,1000,333,1000,556,333,944,556,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556];
+function pdfWidth(str,size,bold){
+  const table=bold?PDF_W_BOLD:PDF_W_REG;
+  let w=0;
+  for(const ch of pdfText(str)){
+    const b=pdfByte(ch);
+    w+=(b>=32&&b<=255?table[b-32]:556);
+  }
+  return w*size/1000;
+}
+function wrapPdf(text,maxWidth,size,bold){
+  const words=pdfText(text).split(/ +/).filter(Boolean); const lines=[]; let cur='';
+  for(const w of words){
+    const trial=cur?cur+' '+w:w;
+    if(cur&&pdfWidth(trial,size||11,bold)>maxWidth){lines.push(cur);cur=w;}
+    else cur=trial;
+  }
   if(cur)lines.push(cur); return lines.length?lines:[''];
 }
 async function logoJpegBytes(){
@@ -1174,12 +1219,12 @@ async function buildPdf(kind,doc){
   const logo=await logoJpegBytes();
   const photos=kind==='devis'?quotePhotos(doc).map(ph=>{
     const bytes=dataUrlJpegBytes(ph.data);
-    return bytes&&ph.w>0&&ph.h>0?{bytes:bytes,w:ph.w,h:ph.h}:null;
+    return bytes&&ph.w>0&&ph.h>0?{bytes:bytes,w:ph.w,h:ph.h,name:ph.name}:null;
   }).filter(Boolean):[];
   const pages=[]; let ops=[],y=800;
   const NAVY='0.106 0.227 0.420',ORANGE='0.941 0.478 0.102',GREY='0.36 0.42 0.51',BLACK='0.08 0.14 0.24';
   function text(x,yy,str,size,bold,color,alignRight){
-    const w=pdfText(str).length*size*(bold?0.58:0.52);
+    const w=pdfWidth(str,size,bold);
     ops.push('BT /'+(bold?'F2':'F1')+' '+size+' Tf '+(color||BLACK)+' rg '+(alignRight?Math.round(x-w):x)+' '+Math.round(yy)+' Td ('+pdfEsc(str)+') Tj ET');
   }
   function line(x1,y1,x2,y2,color,width){ops.push((color||GREY)+' RG '+(width||1)+' w '+x1+' '+Math.round(y1)+' m '+x2+' '+Math.round(y2)+' l S');}
@@ -1201,7 +1246,7 @@ async function buildPdf(kind,doc){
   text(42,y-12,'Client : '+clientName(c),13,true,BLACK);y-=30;
   [c.address,c.phone?'Tél : '+c.phone:'',c.email||''].filter(Boolean).forEach(l=>{text(42,y,l,11,false,BLACK);y-=15;});
   y-=8;
-  if(doc.object){wrapPdf('Objet : '+doc.object,88).forEach(l=>{text(42,y,l,12,true,NAVY);y-=16;});}
+  if(doc.object){wrapPdf('Objet : '+doc.object,511,12,true).forEach(l=>{text(42,y,l,12,true,NAVY);y-=16;});}
   if(kind==='devis'&&(doc.startDate||doc.duration)){
     text(42,y,((doc.startDate?'Début prévu : '+fmtDate(doc.startDate)+'  ':'')+(doc.duration?'Durée estimée : '+doc.duration:'')),11,false,GREY);y-=18;
   }
@@ -1209,30 +1254,34 @@ async function buildPdf(kind,doc){
   /* tableau */
   function tableHead(){
     ops.push(NAVY+' rg 42 '+(y-4)+' 511 22 re f');
-    text(48,y+3,'Prestation',11,true,'1 1 1');text(330,y+3,'Qté',11,true,'1 1 1');
-    text(372,y+3,'Unité',11,true,'1 1 1');text(470,y+3,'Prix',11,true,'1 1 1',true);text(547,y+3,'Total',11,true,'1 1 1',true);
+    text(48,y+3,'Prestation',11,true,'1 1 1');text(316,y+3,'Qté',11,true,'1 1 1',true);
+    text(328,y+3,'Unité',11,true,'1 1 1');text(456,y+3,'Prix',11,true,'1 1 1',true);text(547,y+3,'Total',11,true,'1 1 1',true);
     y-=26;
   }
   tableHead();
   (doc.lines||[]).forEach(l=>{
-    const nameLines=wrapPdf(l.name,46),detailLines=l.detail?wrapPdf(l.detail,52):[];
-    const h=Math.max(20,nameLines.length*14+detailLines.length*12+6);
+    const nameLines=wrapPdf(l.name,238,11,true),detailLines=l.detail?wrapPdf(l.detail,238,10,false):[];
+    const h=Math.max(26,nameLines.length*14+detailLines.length*12+12);
     if(y-h<90){newPage();tableHead();}
     nameLines.forEach((nl,i)=>text(48,y-i*14,nl,11,true,BLACK));
     detailLines.forEach((dl,i)=>text(48,y-nameLines.length*14-i*12,dl,10,false,GREY));
-    text(330,y,String(l.qty),11,false,BLACK);text(372,y,l.unit,11,false,BLACK);
-    text(470,y,eur(l.price),11,false,BLACK,true);text(547,y,eur((+l.qty||0)*(+l.price||0)),11,true,BLACK,true);
-    y-=h; line(42,y+4,553,y+4,'0.85 0.88 0.93',0.7); y-=4;
+    text(316,y,String(l.qty),11,false,BLACK,true);text(328,y,l.unit,11,false,BLACK);
+    text(456,y,eur(l.price),11,false,BLACK,true);text(547,y,eur((+l.qty||0)*(+l.price||0)),11,true,BLACK,true);
+    y-=h; line(42,y+6,553,y+6,'0.85 0.88 0.93',0.7); y-=6;
   });
   y-=10; need(190);
   function totalRow(label,val,bold,size){
-    text(360,y,label,size||11,bold,BLACK);text(547,y,val,size||11,bold,BLACK,true);y-=(size?size+8:17);
+    const sz=size||11;
+    const labelLines=wrapPdf(label,150,sz,bold);
+    labelLines.forEach((ll,i)=>text(300,y-i*(sz+3),ll,sz,bold,BLACK));
+    text(547,y,val,sz,bold,BLACK,true);
+    y-=Math.max(sz+8,labelLines.length*(sz+3)+4);
   }
   totalRow('Sous-total',eur(t.subtotal));
   if(t.discountAmt)totalRow('Remise '+(doc.discountPct||0)+' %','- '+eur(t.discountAmt));
   if(t.ambAmt)totalRow('Remise ambassadeur'+(doc.ambName?' ('+doc.ambName+')':''),'- '+eur(t.ambAmt));
   if(s.tvaEnabled){totalRow('Total HT',eur(t.ht));totalRow('TVA '+String(s.tvaRate).replace('.',',')+' %',eur(t.tvaAmt));}
-  line(360,y+12,553,y+12,ORANGE,2);
+  line(300,y+15,553,y+15,ORANGE,2); y-=3;
   totalRow('Total '+(s.tvaEnabled?'TTC':'à payer'),eur(t.ttc),true,15);
   if(kind==='devis'&&t.depositAmt){totalRow('Acompte '+(doc.depositPct||0)+' % à la commande',eur(t.depositAmt));totalRow('Reste à la fin des travaux',eur(t.reste));}
   if(kind==='facture'&&doc.depositDeducted){totalRow('Acompte déjà encaissé, déduit','- '+eur(doc.depositDeducted));totalRow('Reste à payer',eur(t.ttc-doc.depositDeducted),true,15);}
@@ -1242,7 +1291,7 @@ async function buildPdf(kind,doc){
   if(doc.paymentTerms)notes.push('Paiement : '+doc.paymentTerms);
   if(doc.notes)notes.push('Notes : '+doc.notes);
   if(kind==='devis'&&doc.cancelTerms)notes.push('Annulation : '+doc.cancelTerms);
-  notes.forEach(n=>wrapPdf(n,92).forEach(l=>{need(16);text(42,y,l,10,false,GREY);y-=14;}));
+  notes.forEach(n=>wrapPdf(n,511,10,false).forEach(l=>{need(16);text(42,y,l,10,false,GREY);y-=14;}));
   if(kind==='devis'){
     need(120); y-=8;
     ops.push(NAVY+' RG 1.2 w 42 '+(y-86)+' 300 96 re S');
@@ -1266,7 +1315,7 @@ async function buildPdf(kind,doc){
       const x=Math.round(42+(maxW-w)/2);
       ops.push('q '+w+' 0 0 '+h+' '+x+' '+(y-h)+' cm /Ph'+(i+1)+' Do Q');
       y-=h+16;
-      text(42,y,'Photo '+(i+1),11,false,GREY);y-=24;
+      text(42,y,'Photo '+(i+1)+(ph.name&&!/^(IMG|DSC|photo)[-_ ]?\d*\.(jpe?g|png|heic)$/i.test(ph.name)?' — '+ph.name.replace(/\.[^.]+$/,''):''),11,false,GREY);y-=24;
     });
     pages.push(ops.join('\n'));
   }
