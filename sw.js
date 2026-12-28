@@ -1,14 +1,18 @@
 /* Service worker — appli Devis L'Univers de la Rénovation
    Cache l'appli pour l'ouvrir vite et hors ligne.
    Les données (clients, devis) restent dans localStorage, jamais dans ce cache. */
-const CACHE = 'devis-lunivers-v11';
+const CACHE = 'devis-lunivers-v12';
 const ASSETS = [
   './',
   './index.html',
   './signer.html',
   './manifest.webmanifest',
   './logo.js',
-  './icon.svg'
+  './apple-touch-icon.png',
+  './icon-192.png',
+  './icon-512.png',
+  './icon-maskable-512.png',
+  './favicon-32.png'
 ];
 
 self.addEventListener('install', event => {

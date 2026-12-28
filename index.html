@@ -9,7 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Devis L'Univers">
 <title>Devis — L'Univers de la Rénovation</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
@@ -142,37 +143,15 @@ td.num,th.num{text-align:right;white-space:nowrap}
 }
 @media(max-width:560px){ .row3{grid-template-columns:1fr 1fr} .header-in .title span{display:none} }
 </style>
-<script>
-/* Icône d'écran d'accueil iPhone : Safari ignore les icônes SVG,
-   on dessine donc l'icône en PNG dans le téléphone et on la propose
-   à Safari avant l'ajout à l'écran d'accueil. */
-(function(){
-  try{
-    var c=document.createElement('canvas');c.width=c.height=180;
-    var x=c.getContext('2d');
-    x.fillStyle='#FFFFFF';x.fillRect(0,0,180,180);
-    x.lineWidth=15;x.lineCap='square';x.lineJoin='miter';
-    x.strokeStyle='#1B3A6B';x.beginPath();x.moveTo(16,116);x.lineTo(70,58);x.lineTo(124,116);x.stroke();
-    x.strokeStyle='#F07A1A';x.beginPath();x.moveTo(84,128);x.lineTo(132,76);x.lineTo(168,116);x.stroke();
-    x.fillStyle='#1B3A6B';
-    [[56,98],[72,98],[56,114],[72,114]].forEach(function(p){x.fillRect(p[0],p[1],12,12);});
-    x.fillStyle='#F07A1A';x.fillRect(132,112,10,10);
-    x.strokeStyle='#F07A1A';x.lineWidth=6;x.lineCap='round';
-    x.beginPath();x.moveTo(24,158);x.quadraticCurveTo(90,144,156,158);x.stroke();
-    var l=document.createElement('link');l.rel='apple-touch-icon';l.sizes='180x180';
-    l.href=c.toDataURL('image/png');document.head.appendChild(l);
-  }catch(e){}
-})();
-</script>
 </head>
 <body>
 <div id="splash">
-  <img id="splashLogo" src="icon.svg" alt="L'Univers de la Rénovation">
+  <img id="splashLogo" src="icon-512.png" alt="L'Univers de la Rénovation">
   <button class="btn btn-primary" style="min-width:190px" onclick="hideSplash()">Commencer</button>
 </div>
 <header>
   <div class="header-in">
-    <div class="logo-box"><img id="headLogo" src="icon.svg" alt="Logo"></div>
+    <div class="logo-box"><img id="headLogo" src="icon-512.png" alt="Logo"></div>
     <div class="title"><b id="headName">L'Univers de la Rénovation</b><span>Clients, devis et factures</span></div>
     <button class="icon-btn" id="themeBtn" aria-label="Mode clair ou sombre" onclick="toggleTheme()">🌙</button>
   </div>
@@ -187,7 +166,7 @@ td.num,th.num{text-align:right;white-space:nowrap}
 'use strict';
 /* ============ Données ============ */
 const LS_KEY='lunivers-devis-v1';
-const APP_VERSION='Version 11';
+const APP_VERSION='Version 12';
 const UNITS=['u','m²','ml','m','h','j','forfait','lot'];
 /* Aucune prestation préremplie : le catalogue est créé par l'utilisateur. */
 const OLD_CANCEL_TERMS='Annulation possible sans frais jusqu\'à 7 jours avant le début des travaux.';
@@ -243,7 +222,7 @@ function todayISO(){return new Date().toISOString().slice(0,10);}
 function toast(msg,ms){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',ms||4200);}
 function clientName(c){return c?((c.first||'')+' '+(c.last||'')).trim()||'Client sans nom':'Client';}
 function getClient(id){return S.clients.find(c=>c.id===id);}
-function logoSrc(){return S.settings.logo||window.LUNIVERS_LOGO||'icon.svg';}
+function logoSrc(){return S.settings.logo||window.LUNIVERS_LOGO||'icon-512.png';}
 
 /*CONFIG-START*/
 /* Lien de configuration en un tap :
