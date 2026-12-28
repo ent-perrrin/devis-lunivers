@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1B3A6B">
+<title>Signer votre devis — L'Univers de la Rénovation</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#1B3A6B;--orange:#F07A1A;--bg:#F2F5FA;--card:#fff;--text:#14243E;--muted:#5B6B82;--line:#D8E1EE;--ok:#1E7B34;--bad:#B3261E}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:'Barlow',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:18px;line-height:1.45}
+.wrap{max-width:720px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 18px rgba(27,58,107,.12);padding:20px;margin:14px 0}
+.logo-box{background:#fff;text-align:center;border-radius:16px;padding:14px}
+.logo-box img{max-width:min(340px,85vw);max-height:180px;object-fit:contain}
+h1{font-family:'Barlow Condensed',sans-serif;color:var(--navy);font-size:34px;margin:10px 0}
+h2{font-family:'Barlow Condensed',sans-serif;color:var(--navy)}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:64px;padding:16px 22px;border-radius:14px;border:none;font-size:20px;font-weight:700;cursor:pointer;font-family:inherit}
+.btn-primary{background:var(--orange);color:#fff}
+.btn-ghost{background:var(--card);color:var(--text);border:2px solid var(--line);margin-top:10px}
+.btn:disabled{opacity:.5}
+input[type=text]{width:100%;min-height:60px;font-size:19px;padding:14px;border:2px solid var(--line);border-radius:12px;font-family:inherit}
+label{display:block;font-weight:600;margin:16px 0 6px}
+.check{display:flex;gap:12px;align-items:flex-start;font-weight:600;margin:18px 0}
+.check input{width:32px;height:32px;flex:0 0 auto;margin-top:2px}
+#pad{width:100%;height:220px;background:#fff;border:2px dashed var(--navy);border-radius:14px;touch-action:none;display:block}
+table{width:100%;border-collapse:collapse}
+td{padding:8px 4px;border-bottom:1px solid var(--line)}
+td.num{text-align:right;white-space:nowrap}
+.total{font-family:'Barlow Condensed',sans-serif;font-size:32px;font-weight:700;color:var(--navy);text-align:right}
+.muted{color:var(--muted)}
+.ok{color:var(--ok);font-weight:700}
+.bad{color:var(--bad);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo-box"><img id="signLogo" src="icon.svg" alt="L'Univers de la Rénovation"></div>
+  <div class="card" id="box">
+    <h1>Signer votre devis</h1>
+    <p id="status">Chargement de votre devis…</p>
+    <div id="details"></div>
+    <div id="form" style="display:none">
+      <label for="signerName">Votre nom et prénom</label>
+      <input type="text" id="signerName" autocomplete="name" placeholder="Ex : Marie Dupont">
+      <label>Signez dans le cadre, avec le doigt ou la souris</label>
+      <canvas id="pad"></canvas>
+      <button class="btn btn-ghost" type="button" id="clearBtn">↩️ Effacer la signature</button>
+      <label class="check"><input type="checkbox" id="agree">
+        <span>Bon pour accord : j'accepte ce devis et je demande la réalisation des travaux décrits.</span></label>
+      <button class="btn btn-primary" type="button" id="signBtn">✍️ Signer et accepter le devis</button>
+      <button class="btn btn-ghost" type="button" id="showRefuseBtn" style="color:var(--bad);border-color:var(--bad)">❌ Refuser ce devis</button>
+      <div id="refuseBox" style="display:none">
+        <label for="refuseReason">Motif du refus (facultatif)</label>
+        <input type="text" id="refuseReason" placeholder="Ex : trop cher, pas le bon moment…">
+        <button class="btn" type="button" id="refuseBtn" style="background:var(--bad);color:#fff;margin-top:12px">Confirmer le refus</button>
+      </div>
+      <p class="muted" id="when"></p>
+    </div>
+    <p id="result"></p>
+  </div>
+  <p class="muted" style="text-align:center">L'Univers de la Rénovation — Dawson Perrin, entrepreneur individuel<br>7 rue Jean Bertin, 39800 Poligny</p>
+</div>
+<script src="logo.js"></script>
+<script>
+'use strict';
+if(window.LUNIVERS_LOGO)document.getElementById('signLogo').src=window.LUNIVERS_LOGO;
+const params=new URLSearchParams(location.search);
+const token=params.get('t')||'';
+const api=params.get('api')||'';
+const $=id=>document.getElementById(id);
+function eur(n){return (Math.round((+n||0)*100)/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function jsonp(url){
+  return new Promise((resolve,reject)=>{
+    const cb='cb'+Math.random().toString(36).slice(2);
+    const sc=document.createElement('script');
+    const t=setTimeout(()=>{cleanup();reject(new Error('timeout'));},15000);
+    function cleanup(){clearTimeout(t);delete window[cb];sc.remove();}
+    window[cb]=d=>{cleanup();resolve(d);};
+    sc.onerror=()=>{cleanup();reject(new Error('network'));};
+    sc.src=url+(url.includes('?')?'&':'?')+'callback='+cb;
+    document.body.appendChild(sc);
+  });
+}
+/* Cadre de signature tactile */
+const pad=$('pad'),ctx=pad.getContext('2d');
+let drawing=false,hasInk=false,last=null;
+function sizePad(){
+  const r=pad.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  const keep=hasInk?pad.toDataURL():null;
+  pad.width=r.width*dpr;pad.height=220*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.lineWidth=2.6;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#14243E';
+  if(keep){const img=new Image();img.onload=()=>ctx.drawImage(img,0,0,r.width,220);img.src=keep;}
+}
+function pos(e){const r=pad.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
+pad.addEventListener('pointerdown',e=>{e.preventDefault();pad.setPointerCapture(e.pointerId);drawing=true;last=pos(e);});
+pad.addEventListener('pointermove',e=>{
+  if(!drawing)return;e.preventDefault();
+  const p=pos(e);ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();
+  last=p;hasInk=true;
+});
+['pointerup','pointercancel'].forEach(ev=>pad.addEventListener(ev,()=>{drawing=false;}));
+$('clearBtn').onclick=()=>{ctx.clearRect(0,0,pad.width,pad.height);hasInk=false;};
+window.addEventListener('resize',sizePad);
+
+async function load(){
+  sizePad();
+  $('when').textContent='Date et heure de signature : '+new Date().toLocaleString('fr-FR');
+  if(!token||!api){
+    $('status').innerHTML='<span class="bad">Ce lien de signature est incomplet.</span> Demandez à l\'entreprise de vous renvoyer le devis.';
+    return;
+  }
+  try{
+    const d=await jsonp(api+'?action=info&token='+encodeURIComponent(token));
+    if(!d||!d.ok){
+      $('status').innerHTML='<span class="bad">Devis introuvable.</span> Le lien a peut-être déjà été utilisé ou il est incomplet.';
+      return;
+    }
+    if(d.status==='refused'){
+      $('status').innerHTML='Ce devis a été refusé'+(d.refusedAt?' le '+esc(new Date(d.refusedAt).toLocaleString('fr-FR')):'')+'. Merci de votre réponse.';
+      return;
+    }
+    if(d.status==='signed'){
+      $('status').innerHTML='<span class="ok">✅ Ce devis est déjà signé</span>'+(d.signedAt?' le '+esc(new Date(d.signedAt).toLocaleString('fr-FR')):'')+'. Merci !';
+      return;
+    }
+    $('status').textContent='Bonjour '+(d.clientName||'')+', voici votre devis. Le PDF complet est en pièce jointe du mail que vous avez reçu.';
+    let h='<h2>Devis '+esc(d.number||'')+'</h2>';
+    if(d.object)h+='<p><b>Objet :</b> '+esc(d.object)+'</p>';
+    if(d.summary&&d.summary.lines&&d.summary.lines.length){
+      h+='<table>'+d.summary.lines.map(l=>'<tr><td>'+esc(l.name)+'</td><td class="num">'+esc(l.qty)+' '+esc(l.unit)+'</td><td class="num">'+eur((+l.qty||0)*(+l.price||0))+'</td></tr>').join('')+'</table>';
+    }
+    h+='<p class="total">Total : '+eur(d.total)+'</p>';
+    if(d.summary&&d.summary.depositAmt)h+='<p class="muted">Acompte à la commande : '+eur(d.summary.depositAmt)+'</p>';
+    $('details').innerHTML=h;
+    if(d.clientName)$('signerName').value=d.clientName;
+    $('form').style.display='block';
+    sizePad();
+    if(params.get('action')==='refuse'){
+      $('refuseBox').style.display='block';
+      $('refuseBox').scrollIntoView({behavior:'smooth'});
+    }
+  }catch(e){
+    $('status').innerHTML='<span class="bad">Impossible de charger le devis.</span> Vérifiez votre connexion et réessayez.';
+  }
+}
+$('signBtn').onclick=async()=>{
+  const name=$('signerName').value.trim();
+  if(!name){alert('Écrivez votre nom et prénom.');return;}
+  if(!hasInk){alert('Signez dans le cadre avec le doigt.');return;}
+  if(!$('agree').checked){alert('Cochez la case « Bon pour accord » pour accepter le devis.');return;}
+  const btn=$('signBtn');btn.disabled=true;btn.textContent='Envoi de votre signature…';
+  try{
+    const payload={action:'sign',token:token,signerName:name,
+      signedAt:new Date().toISOString(),signaturePng:pad.toDataURL('image/png')};
+    await fetch(api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+    /* confirmation par relecture du statut */
+    for(let i=0;i<4;i++){
+      await new Promise(r=>setTimeout(r,1500));
+      try{
+        const d=await jsonp(api+'?action=status&token='+encodeURIComponent(token));
+        if(d&&d.status==='signed'){
+          $('form').style.display='none';
+          $('status').innerHTML='<span class="ok">✅ Merci '+esc(name)+' ! Votre devis est signé.</span>';
+          $('result').textContent='L\'entreprise a reçu votre signature et une copie vous est envoyée par mail. Vous pouvez fermer cette page.';
+          return;
+        }
+      }catch(e){}
+    }
+    $('result').innerHTML='<span class="bad">Votre signature est partie, mais la confirmation prend du temps.</span> Ne signez pas une deuxième fois : l\'entreprise la recevra, ou elle vous recontactera.';
+    btn.disabled=false;btn.textContent='✍️ Signer et accepter le devis';
+  }catch(e){
+    $('result').innerHTML='<span class="bad">Envoi impossible.</span> Vérifiez votre connexion et réessayez.';
+    btn.disabled=false;btn.textContent='✍️ Signer et accepter le devis';
+  }
+};
+$('showRefuseBtn').onclick=()=>{
+  const b=$('refuseBox');b.style.display=b.style.display==='none'?'block':'none';
+  if(b.style.display==='block')b.scrollIntoView({behavior:'smooth'});
+};
+$('refuseBtn').onclick=async()=>{
+  if(!confirm('Confirmer le refus de ce devis ?'))return;
+  const btn=$('refuseBtn');btn.disabled=true;btn.textContent='Envoi du refus…';
+  try{
+    const payload={action:'refuse',token:token,signerName:$('signerName').value.trim(),
+      reason:$('refuseReason').value.trim(),refusedAt:new Date().toISOString()};
+    await fetch(api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+    for(let i=0;i<4;i++){
+      await new Promise(r=>setTimeout(r,1500));
+      try{
+        const d=await jsonp(api+'?action=status&token='+encodeURIComponent(token));
+        if(d&&d.status==='refused'){
+          $('form').style.display='none';
+          $('status').textContent='Votre refus a bien été transmis à l\'entreprise. Merci de votre réponse.';
+          $('result').textContent='Vous pouvez fermer cette page.';
+          return;
+        }
+      }catch(e){}
+    }
+    $('result').innerHTML='<span class="bad">Votre refus est parti, mais la confirmation prend du temps.</span> L\'entreprise le recevra.';
+    btn.disabled=false;btn.textContent='Confirmer le refus';
+  }catch(e){
+    $('result').innerHTML='<span class="bad">Envoi impossible.</span> Vérifiez votre connexion et réessayez.';
+    btn.disabled=false;btn.textContent='Confirmer le refus';
+  }
+};
+load();
+</script>
+</body>
+</html>

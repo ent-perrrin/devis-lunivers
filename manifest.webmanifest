@@ -1,0 +1,26 @@
+{
+  "background_color": "#ffffff",
+  "description": "Clients, devis et factures de L'Univers de la Rénovation, avec envoi par mail et signature en ligne.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "any",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "lang": "fr",
+  "name": "Devis — L'Univers de la Rénovation",
+  "orientation": "portrait",
+  "scope": "./",
+  "short_name": "Devis L'Univers",
+  "start_url": "./index.html",
+  "theme_color": "#1B3A6B"
+}
