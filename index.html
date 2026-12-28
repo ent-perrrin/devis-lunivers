@@ -107,8 +107,12 @@ td.num,th.num{text-align:right;white-space:nowrap}
 .mini-panel{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
 .mini-panel h3{margin-top:0;color:var(--navy)}
 [data-theme="dark"] .mini-panel h3{color:#9FC1F5}
-.catalog-suggest{display:flex;gap:7px;flex-wrap:wrap;margin:7px 0 2px}
-.catalog-suggest button{min-height:40px;padding:7px 11px;border-radius:999px;border:1px solid var(--orange);background:rgba(240,122,26,.10);color:var(--text);font-weight:650;font-size:14px;text-align:left}
+.add-line-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 2px}
+.add-line-row .btn{flex:1;min-width:150px;min-height:54px;font-size:16px}
+.catalog-choice{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;color:var(--text);font-size:15px;min-height:54px}
+.catalog-choice small{display:block;color:var(--muted);margin-top:2px}
+.catalog-choice .price{font-weight:700;white-space:nowrap;color:var(--navy)}
+[data-theme="dark"] .catalog-choice .price{color:#9FC1F5}
 .autosave-status{color:var(--muted);font-size:13px;font-weight:600;margin:8px 0 2px}
 .autosave-status.warn{color:var(--bad)}
 .line-total{text-align:right;font-weight:700;margin-top:8px}
@@ -183,7 +187,7 @@ td.num,th.num{text-align:right;white-space:nowrap}
 'use strict';
 /* ============ Données ============ */
 const LS_KEY='lunivers-devis-v1';
-const APP_VERSION='Version 10';
+const APP_VERSION='Version 11';
 const UNITS=['u','m²','ml','m','h','j','forfait','lot'];
 /* Aucune prestation préremplie : le catalogue est créé par l'utilisateur. */
 const OLD_CANCEL_TERMS='Annulation possible sans frais jusqu\'à 7 jours avant le début des travaux.';
@@ -655,39 +659,39 @@ function openQuote(id){
 }
 function lineRowHTML(l,i){
   return '<div class="line-card"><b class="cond" style="font-size:18px">Ligne '+(i+1)+'</b>'+
-  '<label>Description de la prestation</label><input data-lf="name" data-i="'+i+'" value="'+esc(l.name)+'" placeholder="Écris ta prestation" autocomplete="off">'+catalogSuggestionsHTML(i,l.name)+
+  '<label>Description de la prestation</label><input data-lf="name" data-i="'+i+'" value="'+esc(l.name)+'" placeholder="Écris ta prestation" autocomplete="off">'+
   '<label>Détail</label><input data-lf="detail" data-i="'+i+'" value="'+esc(l.detail||'')+'" placeholder="Précisions (optionnel)">'+
   '<div class="row3"><div><label>Quantité</label><input data-lf="qty" data-i="'+i+'" type="number" step="0.01" min="0" value="'+esc(l.qty)+'"></div>'+
   '<div><label>Unité</label><select data-lf="unit" data-i="'+i+'">'+UNITS.map(u=>'<option'+(u===l.unit?' selected':'')+'>'+u+'</option>').join('')+'</select></div>'+
   '<div><label>Prix unitaire (€)</label><input data-lf="price" data-i="'+i+'" type="number" step="0.01" min="0" value="'+esc(l.price)+'"></div></div>'+
   '<div class="line-total">Total de la ligne : '+eur((+l.qty||0)*(+l.price||0))+'</div>'+
   '<div class="line-tools"><button onclick="saveLineAsCatalog('+i+')">💾 Enregistrer la prestation</button>'+
-  '<button onclick="lineMove('+i+',-1)">⬆️ Monter</button><button onclick="lineMove('+i+',1)">⬇️ Descendre</button>'+
-  '<button onclick="lineDup('+i+')">📋 Dupliquer</button><button onclick="lineDel('+i+')">🗑️ Supprimer</button></div></div>';
+  '<button onclick="lineDel('+i+')">🗑️ Supprimer</button></div></div>';
 }
 
-function catalogSuggestionsHTML(i,query){
-  const q=normalizeSearch(query);
-  const matches=S.settings.catalog.map((c,ci)=>({c,ci}))
-    .filter(({c})=>!q||q.split(/\s+/).every(w=>normalizeSearch(c.name+' '+(c.detail||'')).includes(w)));
-  const shown=matches.slice(0,8);
-  if(!shown.length)return '<div class="catalog-suggest" id="catalog-suggest-'+i+'"></div>';
-  return '<div class="catalog-suggest" id="catalog-suggest-'+i+'">'+shown.map(({c,ci})=>
-    '<button type="button" onclick="applyCatalogToLine('+i+','+ci+')">👉 '+esc(c.name)+
-    (c.price?' · '+eur(c.price)+(c.unit?' / '+esc(c.unit):''):'')+'</button>').join('')+'</div>';
-}
-function refreshCatalogSuggestions(i){
-  const box=document.getElementById('catalog-suggest-'+i);
-  if(box)box.outerHTML=catalogSuggestionsHTML(i,editingQuote.lines[i]?editingQuote.lines[i].name:'');
-}
-function applyCatalogToLine(i,ci){
+function showCatalogPicker(){
   readQuoteForm();
-  const c=S.settings.catalog[ci], line=editingQuote.lines[i];
-  if(!c||!line)return;
-  line.name=c.name; line.detail=c.detail||''; line.unit=c.unit||line.unit||'m²'; line.price=+c.price||0;
+  const items=S.settings.catalog||[];
+  const list=items.length?items.map((c,ci)=>
+    '<button type="button" class="catalog-choice" onclick="chooseCatalogLine('+ci+')"><span><b>'+esc(c.name)+'</b>'+
+    (c.detail?'<small>'+esc(c.detail)+'</small>':'')+'</span>'+
+    '<span class="price">'+eur(+c.price||0)+(c.unit?' / '+esc(c.unit):'')+'</span></button>').join('')
+    :'<p class="muted">Tu n\'as pas encore de prestation enregistrée. Écris une ligne libre avec « Ajouter une ligne », puis appuie sur « Enregistrer la prestation » sur la ligne : elle apparaîtra ici ensuite.</p>';
+  modal('<h2>Mes prestations</h2><p class="muted">Touche une prestation : elle remplit une ligne du devis toute seule.</p>'+list+
+    '<button class="btn btn-ghost btn-block" onclick="closeModal()">Fermer</button>');
+}
+function chooseCatalogLine(ci){
+  readQuoteForm();
+  const c=S.settings.catalog[ci];
+  if(!c)return;
+  const blank=editingQuote.lines.find(l=>!String(l.name||'').trim()&&!String(l.detail||'').trim()&&!(+l.price));
+  const line=blank||{name:'',detail:'',qty:1,unit:'m²',price:0};
+  line.name=c.name; line.detail=c.detail||''; line.unit=c.unit||'m²'; line.price=+c.price||0;
+  if(!blank)editingQuote.lines.push(line);
+  closeModal();
   autosaveQuote(true);
   render();
-  toast('✅ Prestation remplie : '+c.name);
+  toast('✅ Prestation ajoutée : '+c.name);
 }
 function quoteEditorHTML(){
   const q=editingQuote, year=new Date(q.date||todayISO()).getFullYear();
@@ -704,8 +708,8 @@ function quoteEditorHTML(){
   }).join('');
   const hasVisibleClient=S.clients.some(c=>clientMatchesSearch(c,ui.qClientSearch));
   const catalogHint=S.settings.catalog.length
-    ? '<p class="muted">Écris ta prestation sur la ligne : tes prestations enregistrées apparaissent en dessous, touche-en une pour remplir la ligne toute seule.</p>'
-    : '<p class="muted">Écris ta prestation sur la ligne, puis « Enregistrer la prestation » pour la réutiliser sur tes prochains devis.</p>';
+    ? '<p class="muted">« Mes prestations » pour choisir une prestation enregistrée, ou « Ajouter une ligne » pour écrire ce que tu veux.</p>'
+    : '<p class="muted">Écris ta prestation sur la ligne, puis « Enregistrer la prestation » pour la retrouver ensuite dans « Mes prestations ».</p>';
   return '<button class="btn btn-ghost" onclick="leaveQuoteEditor()">⬅️ Retour aux devis</button>'+
   '<h1>Devis '+esc(provNum)+'</h1><div>'+sigChip(q)+'</div>'+
   '<div class="autosave-status" id="autosaveStatus">'+(q.id?'✅ Enregistré automatiquement':'✏️ Le devis s\'enregistre tout seul dès que tu écris')+'</div>'+
@@ -736,7 +740,8 @@ function quoteEditorHTML(){
   '<label>Validité (jours)</label><input id="q-validity" type="number" min="1" value="'+esc(q.validityDays||15)+'">'+
   '<h3 style="margin-top:16px">Les lignes du devis</h3>'+catalogHint+
   '<div id="linesBox">'+q.lines.map(lineRowHTML).join('')+'</div>'+
-  '<button class="btn btn-primary btn-block" onclick="addLine()">➕ Ajouter une ligne</button></div>'+
+  '<div class="add-line-row"><button class="btn btn-navy" onclick="showCatalogPicker()">📋 Mes prestations</button>'+
+  '<button class="btn btn-primary" onclick="addLine()">➕ Ajouter une ligne</button></div></div>'+
   quotePhotosHTML(q)+
   '<div class="card"><h2>Remises</h2><div class="row2">'+
   '<div class="mini-panel"><h3>Remise</h3><label>Remise (%)</label><input id="q-discount" type="number" step="0.1" min="0" max="100" value="'+esc(q.discountPct)+'"></div>'+
@@ -817,18 +822,12 @@ function bindQuoteEditor(){
     el.addEventListener('input',()=>{refreshPreview();scheduleQuoteAutosave();});
     el.addEventListener('change',()=>{refreshPreview();scheduleQuoteAutosave();});
   });
-  document.querySelectorAll('[data-lf="name"]').forEach(el=>{
-    el.addEventListener('input',()=>refreshCatalogSuggestions(+el.dataset.i));
-    el.addEventListener('focus',()=>refreshCatalogSuggestions(+el.dataset.i));
-  });
 }
 function leaveQuoteEditor(){
   autosaveQuote();
   editingQuote=null;tab='devis';render();
 }
 function addLine(){readQuoteForm();editingQuote.lines.push({name:'',detail:'',qty:1,unit:'m²',price:0});autosaveQuote(true);render();}
-function lineMove(i,d){readQuoteForm();const L=editingQuote.lines,j=i+d;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];autosaveQuote(true);render();}
-function lineDup(i){readQuoteForm();editingQuote.lines.splice(i+1,0,JSON.parse(JSON.stringify(editingQuote.lines[i])));autosaveQuote(true);render();}
 function lineDel(i){
   if(!confirm('Supprimer cette ligne ?'))return;
   readQuoteForm();editingQuote.lines.splice(i,1);
