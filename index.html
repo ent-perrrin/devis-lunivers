@@ -109,6 +109,16 @@ td.num,th.num{text-align:right;white-space:nowrap}
 .stat-icon{font-size:24px;line-height:1}
 .check{display:flex;align-items:center;gap:10px;font-weight:600;margin:12px 0}
 .check input{width:24px;height:24px;min-height:24px;flex:0 0 auto}
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin:10px 0}
+.photo-thumb{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg);padding:0;min-height:104px}
+.photo-thumb img{display:block;width:100%;height:104px;object-fit:cover}
+.photo-thumb span{position:absolute;left:6px;bottom:6px;background:rgba(20,36,62,.82);color:#fff;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:650}
+.photo-empty{border:1.5px dashed var(--line);border-radius:12px;padding:16px;text-align:center;color:var(--muted);margin:10px 0}
+.preview .doc-photos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.preview .doc-photos figure{margin:0}
+.preview .doc-photos img{display:block;width:100%;height:210px;object-fit:cover;border-radius:10px;border:1px solid #D8E1EE}
+.preview .doc-photos figcaption{color:#5B6B82;font-size:13px;margin-top:4px}
+.photo-full{display:block;width:100%;max-height:72vh;object-fit:contain;border-radius:12px;background:#fff}
 #printArea{display:none}
 @media(min-width:900px){
   body{padding-bottom:24px}
@@ -206,7 +216,7 @@ if(!Array.isArray(S.clients))S.clients=[];
 if(!Array.isArray(S.quotes))S.quotes=[];
 if(!Array.isArray(S.invoices))S.invoices=[];
 if(migrateCatalogOnce(S)){try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){}}
-function save(){ try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){toast('⚠️ Mémoire pleine : exporte une sauvegarde.');} }
+function save(){ try{localStorage.setItem(LS_KEY,JSON.stringify(S));return true;}catch(e){toast('⚠️ Mémoire pleine : exporte une sauvegarde ou supprime des photos.');return false;} }
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,9);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function eur(n){return (Math.round((+n||0)*100)/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});}
@@ -636,7 +646,7 @@ function blankQuote(clientId){
     object:'',date:todayISO(),startDate:'',duration:'',validityDays:15,status:'brouillon',
     lines:[{name:'',detail:'',qty:1,unit:'m²',price:0}],discountPct:0,ambName:'',ambType:'pct',ambValue:0,
     depositPct:30,paymentTerms:'Acompte de 30 % à la commande, solde à la fin des travaux.',notes:'',
-    cancelTerms:'Annulation possible sans frais jusqu\'à 7 jours avant le début des travaux.',signature:{status:'',token:''}};
+    cancelTerms:'Annulation possible sans frais jusqu\'à 7 jours avant le début des travaux.',photos:[],signature:{status:'',token:''}};
 }
 function newQuote(clientId){editingQuote=blankQuote(clientId);tab='devis';render();}
 function openQuote(id){
@@ -644,6 +654,7 @@ function openQuote(id){
   editingQuote=JSON.parse(JSON.stringify(q));
   if(!Array.isArray(editingQuote.lines)||!editingQuote.lines.length)
     editingQuote.lines=[{name:'',detail:'',qty:1,unit:'m²',price:0}];
+  editingQuote.photos=quotePhotos(editingQuote);
   editingQuote.newClient={first:'',last:'',address:'',phone:'',email:''};
   tab='devis';render();
 }
@@ -709,6 +720,7 @@ function quoteEditorHTML(){
   '<button class="btn btn-navy btn-block" onclick="catalogPrestationForm()">➕ Ajouter une prestation</button>'+
   '<div id="linesBox">'+q.lines.map(lineRowHTML).join('')+'</div>'+
   '<button class="btn btn-primary btn-block" onclick="addLine()">➕ Ajouter une ligne</button></div>'+
+  quotePhotosHTML(q)+
   '<div class="card"><h2>Remises</h2><div class="row2">'+
   '<div class="mini-panel"><h3>Remise</h3><label>Remise (%)</label><input id="q-discount" type="number" step="0.1" min="0" max="100" value="'+esc(q.discountPct)+'"></div>'+
   '<div class="mini-panel"><h3>Remise ambassadeur</h3>'+
@@ -781,6 +793,126 @@ function lineDel(i){
   readQuoteForm();editingQuote.lines.splice(i,1);
   if(!editingQuote.lines.length)editingQuote.lines.push({name:'',detail:'',qty:1,unit:'m²',price:0});
   render();
+}
+
+/* ============ Photos du chantier (devis) ============ */
+const MAX_QUOTE_PHOTOS=6;
+/* Après compression, chaque photo tient en ~390 Ko maximum (data URL JPEG) :
+   6 photos ≈ 2,3 Mo, pour rester loin de la limite de stockage du téléphone. */
+const MAX_PHOTO_DATA_CHARS=520000;
+function quotePhotos(doc){
+  if(!doc||!Array.isArray(doc.photos))return [];
+  return doc.photos.filter(ph=>ph&&typeof ph.data==='string'&&/^data:image\/jpeg;base64,/.test(ph.data))
+    .slice(0,MAX_QUOTE_PHOTOS)
+    .map(ph=>({id:ph.id||uid(),data:ph.data,w:+ph.w||0,h:+ph.h||0,name:String(ph.name||'photo.jpg')}));
+}
+function quotePhotosHTML(q){
+  const photos=quotePhotos(q);
+  const thumbs=photos.map((ph,i)=>
+    '<button type="button" class="photo-thumb" onclick="viewQuotePhoto(\''+ph.id+'\')" aria-label="Voir la photo '+(i+1)+' en grand">'+
+    '<img src="'+ph.data+'" alt="Photo du chantier '+(i+1)+'"><span>Photo '+(i+1)+'</span></button>').join('');
+  return '<div class="card"><h2>📷 Photos du chantier</h2>'+
+  '<p class="muted">Ajoute les photos pour ton client : elles seront dans le PDF du devis, en annexe, et envoyées avec le mail. '+
+  photos.length+' / '+MAX_QUOTE_PHOTOS+' photos. Elles sont réduites automatiquement pour ne pas remplir ton téléphone.</p>'+
+  (photos.length?'<div class="photo-grid">'+thumbs+'</div>'
+    :'<div class="photo-empty">Aucune photo pour ce devis.<br>Prends le chantier en photo ou choisis dans ta galerie.</div>')+
+  (photos.length<MAX_QUOTE_PHOTOS
+    ?'<label class="btn btn-navy btn-block" style="margin:0">📷 Ajouter des photos'+
+     '<input type="file" accept="image/*" multiple style="display:none" onchange="addQuotePhotos(this)"></label>'
+    :'<p class="muted">Maximum atteint : '+MAX_QUOTE_PHOTOS+' photos par devis. Supprime-en une pour en ajouter une autre.</p>')+
+  '</div>';
+}
+function loadPhotoImage(file){
+  return new Promise((resolve,reject)=>{
+    const url=URL.createObjectURL(file);
+    const img=new Image();
+    img.onload=()=>{URL.revokeObjectURL(url);resolve(img);};
+    img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('image illisible'));};
+    img.src=url;
+  });
+}
+/* Compression : plus grand côté 1280 px max, JPEG, qualité baissée par paliers
+   jusqu'à tenir dans la limite de taille. */
+async function compressPhotoFile(file){
+  const img=await loadPhotoImage(file);
+  const steps=[[1280,0.72],[1024,0.66],[820,0.58],[640,0.5]];
+  let best=null;
+  for(const [maxSide,quality] of steps){
+    const scale=Math.min(1,maxSide/Math.max(img.naturalWidth||img.width,img.naturalHeight||img.height));
+    const w=Math.max(1,Math.round((img.naturalWidth||img.width)*scale));
+    const h=Math.max(1,Math.round((img.naturalHeight||img.height)*scale));
+    const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+    const cx=cv.getContext('2d');
+    cx.fillStyle='#fff';cx.fillRect(0,0,w,h);cx.drawImage(img,0,0,w,h);
+    const data=cv.toDataURL('image/jpeg',quality);
+    best={id:uid(),data:data,w:w,h:h,name:String(file.name||'photo.jpg').replace(/\.[^.]+$/,'')+'.jpg'};
+    if(data.length<=MAX_PHOTO_DATA_CHARS)break;
+  }
+  if(!best||best.data.length>MAX_PHOTO_DATA_CHARS*1.4)throw new Error('photo trop lourde même après réduction');
+  return best;
+}
+/* Si le devis est déjà enregistré, ses photos sont sauvegardées tout de suite.
+   En cas de mémoire pleine, on revient en arrière proprement. */
+function syncQuotePhotos(previous){
+  const q=editingQuote;
+  if(!q||!q.id)return true;
+  const stored=S.quotes.find(x=>x.id===q.id);
+  if(!stored)return true;
+  const oldStored=stored.photos;
+  stored.photos=JSON.parse(JSON.stringify(q.photos));
+  stored.updatedAt=Date.now();
+  if(save())return true;
+  stored.photos=oldStored;
+  q.photos=previous;
+  save();
+  return false;
+}
+async function addQuotePhotos(input){
+  const files=[...(input.files||[])];
+  input.value='';
+  if(!files.length||!editingQuote)return;
+  readQuoteForm();
+  const q=editingQuote;
+  q.photos=quotePhotos(q);
+  const previous=JSON.parse(JSON.stringify(q.photos));
+  const slots=MAX_QUOTE_PHOTOS-q.photos.length;
+  if(slots<=0){toast('⚠️ Maximum '+MAX_QUOTE_PHOTOS+' photos par devis.');return;}
+  const chosen=files.slice(0,slots);
+  toast('📷 Préparation des photos…');
+  let added=0,failed=0;
+  for(const file of chosen){
+    try{ q.photos.push(await compressPhotoFile(file)); added++; }
+    catch(e){ failed++; }
+  }
+  if(added&&!syncQuotePhotos(previous)){
+    render();
+    toast('⚠️ Mémoire du téléphone pleine : photos non ajoutées. Supprime d\'anciens devis ou exporte une sauvegarde.');
+    return;
+  }
+  render();
+  if(added)toast('✅ '+added+' photo'+(added>1?'s':'')+' ajoutée'+(added>1?'s':'')+(q.id?' et enregistrée'+(added>1?'s':''):' — pense à enregistrer le devis')+'.'+
+    (files.length>slots?' Maximum '+MAX_QUOTE_PHOTOS+' photos : les autres n\'ont pas été prises.':''));
+  if(failed)toast('⚠️ '+failed+' photo'+(failed>1?'s':'')+' illisible'+(failed>1?'s':'')+', non ajoutée'+(failed>1?'s':'')+'.');
+}
+function viewQuotePhoto(id){
+  if(!editingQuote)return;
+  readQuoteForm();
+  const photos=quotePhotos(editingQuote);
+  const i=photos.findIndex(ph=>ph.id===id);
+  if(i<0)return;
+  modal('<h2>Photo '+(i+1)+' / '+photos.length+'</h2>'+
+    '<img class="photo-full" src="'+photos[i].data+'" alt="Photo du chantier '+(i+1)+'">'+
+    '<div class="btn-row"><button class="btn btn-ghost" onclick="closeModal()">Fermer</button>'+
+    '<button class="btn btn-danger" onclick="confirmBox(\'Supprimer cette photo du devis ?\',\'Oui, supprimer\',\'deleteQuotePhoto\',\''+id+'\')">🗑️ Supprimer la photo</button></div>');
+}
+function deleteQuotePhoto(id){
+  if(!editingQuote)return;
+  readQuoteForm();
+  const q=editingQuote;
+  const previous=quotePhotos(q);
+  q.photos=previous.filter(ph=>ph.id!==id);
+  if(!syncQuotePhotos(previous)){render();toast('⚠️ Suppression impossible : mémoire pleine.');return;}
+  render();toast('Photo supprimée du devis.');
 }
 function saveQuote(announce){
   const q=readQuoteForm();
@@ -895,6 +1027,11 @@ function docPreviewHTML(kind,doc,number){
   if(doc.paymentTerms)h+='<p><b>Paiement :</b> '+esc(doc.paymentTerms)+'</p>';
   if(doc.notes)h+='<p><b>Notes :</b> '+esc(doc.notes)+'</p>';
   if(kind==='devis'&&doc.cancelTerms)h+='<p><b>Annulation :</b> '+esc(doc.cancelTerms)+'</p>';
+  if(kind==='devis'&&quotePhotos(doc).length){
+    h+='<h3 style="color:#1B3A6B;margin-top:20px">Photos du chantier</h3><div class="doc-photos">'+
+      quotePhotos(doc).map((ph,i)=>'<figure><img src="'+ph.data+'" alt="Photo du chantier '+(i+1)+'"><figcaption>Photo '+(i+1)+'</figcaption></figure>').join('')+
+      '</div>';
+  }
   if(kind==='devis'){
     const sg=doc.signature||{};
     h+='<div style="margin-top:18px;border:2px dashed #1B3A6B;border-radius:12px;padding:14px">'+
@@ -1023,10 +1160,22 @@ async function logoJpegBytes(){
     return {bytes,w,h};
   }catch(e){return null;}
 }
+function dataUrlJpegBytes(dataUrl){
+  try{
+    const bin=atob(String(dataUrl).split(',')[1]||'');
+    const bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    return bytes;
+  }catch(e){return null;}
+}
 async function buildPdf(kind,doc){
   const s=S.settings,c=docClient(doc);
   const t=kind==='facture'?doc.totals:quoteTotals(doc);
   const logo=await logoJpegBytes();
+  const photos=kind==='devis'?quotePhotos(doc).map(ph=>{
+    const bytes=dataUrlJpegBytes(ph.data);
+    return bytes&&ph.w>0&&ph.h>0?{bytes:bytes,w:ph.w,h:ph.h}:null;
+  }).filter(Boolean):[];
   const pages=[]; let ops=[],y=800;
   const NAVY='0.106 0.227 0.420',ORANGE='0.941 0.478 0.102',GREY='0.36 0.42 0.51',BLACK='0.08 0.14 0.24';
   function text(x,yy,str,size,bold,color,alignRight){
@@ -1103,23 +1252,45 @@ async function buildPdf(kind,doc){
     else text(54,y-22,'Date et signature du client :',10,false,BLACK);
   }
   pages.push(ops.join('\n'));
+  /* annexe photos : 2 photos par page A4, après le devis */
+  if(photos.length){
+    ops=[];y=800;
+    text(42,y,'Photos du chantier',20,true,NAVY);y-=14;
+    line(42,y,553,y,ORANGE,2.5);y-=26;
+    photos.forEach((ph,i)=>{
+      const maxW=511,maxH=318;
+      const scale=Math.min(maxW/ph.w,maxH/ph.h);
+      const w=Math.round(ph.w*scale),h=Math.round(ph.h*scale);
+      if(y-h-30<52){pages.push(ops.join('\n'));ops=[];y=800;
+        text(42,y,'Photos du chantier (suite)',20,true,NAVY);y-=14;line(42,y,553,y,ORANGE,2.5);y-=26;}
+      const x=Math.round(42+(maxW-w)/2);
+      ops.push('q '+w+' 0 0 '+h+' '+x+' '+(y-h)+' cm /Ph'+(i+1)+' Do Q');
+      y-=h+16;
+      text(42,y,'Photo '+(i+1),11,false,GREY);y-=24;
+    });
+    pages.push(ops.join('\n'));
+  }
   /* assemblage PDF */
   const enc=new TextEncoder(); const chunks=[]; let length=0; const offsets=[];
   function push(data){const b=typeof data==='string'?enc.encode(data):data;chunks.push(b);length+=b.length;}
   push('%PDF-1.4\n');
   const objs=[];
   const pageIds=pages.map((_,i)=>5+i*2), contentIds=pages.map((_,i)=>6+i*2);
-  const logoId=logo?5+pages.length*2:0;
+  let nextObjId=5+pages.length*2;
+  const logoId=logo?nextObjId++:0;
+  const photoIds=photos.map(()=>nextObjId++);
   objs[1]='<< /Type /Catalog /Pages 2 0 R >>';
   objs[2]='<< /Type /Pages /Kids ['+pageIds.map(id=>id+' 0 R').join(' ')+'] /Count '+pages.length+' >>';
   objs[3]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
   objs[4]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
   pages.forEach((content,i)=>{
+    const xobjects=[logo?'/Im1 '+logoId+' 0 R':''].concat(photoIds.map((id,j)=>'/Ph'+(j+1)+' '+id+' 0 R')).filter(Boolean).join(' ');
     objs[pageIds[i]]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>'+
-      (logo?' /XObject << /Im1 '+logoId+' 0 R >>':'')+' >> /Contents '+contentIds[i]+' 0 R >>';
+      (xobjects?' /XObject << '+xobjects+' >>':'')+' >> /Contents '+contentIds[i]+' 0 R >>';
     objs[contentIds[i]]={stream:enc.encode(content)};
   });
   if(logo)objs[logoId]={dict:'<< /Type /XObject /Subtype /Image /Width '+logo.w+' /Height '+logo.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode',stream:logo.bytes};
+  photos.forEach((ph,i)=>{objs[photoIds[i]]={dict:'<< /Type /XObject /Subtype /Image /Width '+ph.w+' /Height '+ph.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode',stream:ph.bytes};});
   const maxId=Math.max(...Object.keys(objs).map(Number));
   for(let id=1;id<=maxId;id++){
     offsets[id]=length; push(id+' 0 obj\n');
@@ -1180,13 +1351,15 @@ async function sendQuoteMail(id){
   const link=signatureLink(q.signature.token);
   const refuseLink=link+(link.includes('?')?'&':'?')+'action=refuse';
   const subject='Votre devis '+q.number+' — '+S.settings.company;
+  const photoCount=quotePhotos(q).length;
+  const photoLine=photoCount?' Les photos du chantier ('+photoCount+') sont en annexe du PDF.':'';
   const textBody='Bonjour '+clientName(c)+',\n\nVoici votre devis '+q.number+
-    (q.object?' pour : '+q.object:'')+', d\'un montant de '+eur(t.ttc)+'.\nLe PDF est en pièce jointe.\n\n'+
+    (q.object?' pour : '+q.object:'')+', d\'un montant de '+eur(t.ttc)+'.\nLe PDF est en pièce jointe.'+photoLine+'\n\n'+
     'Pour accepter et signer en ligne : '+link+'\nPour refuser ce devis : '+refuseLink+'\n\nLe devis est valable '+(q.validityDays||15)+' jours.\n\n'+
     'Cordialement,\n'+S.settings.owner+'\n'+S.settings.company+(S.settings.phone?'\n'+S.settings.phone:'');
   const htmlBody='<div style="font-family:Arial,sans-serif;font-size:16px;color:#14243E">'+
     '<p>Bonjour '+esc(clientName(c))+',</p><p>Voici votre devis <b>'+esc(q.number)+'</b>'+
-    (q.object?' pour : '+esc(q.object):'')+', d\'un montant de <b>'+eur(t.ttc)+'</b>.<br>Le PDF est en pièce jointe.</p>'+
+    (q.object?' pour : '+esc(q.object):'')+', d\'un montant de <b>'+eur(t.ttc)+'</b>.<br>Le PDF est en pièce jointe.'+esc(photoLine)+'</p>'+
     '<p style="margin:26px 0"><a href="'+esc(link)+'" style="background:#F07A1A;color:#fff;text-decoration:none;font-weight:bold;font-size:19px;padding:16px 28px;border-radius:12px;display:inline-block">✍️ Signer le devis</a></p>'+
     '<p style="margin:10px 0 26px"><a href="'+esc(refuseLink)+'" style="background:#fff;color:#B3261E;text-decoration:none;font-weight:bold;font-size:17px;padding:13px 24px;border:2px solid #B3261E;border-radius:12px;display:inline-block">❌ Refuser le devis</a></p>'+
     '<p>Le devis est valable '+(q.validityDays||15)+' jours.</p>'+
