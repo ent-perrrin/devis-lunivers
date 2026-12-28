@@ -607,7 +607,7 @@ function quoteEditorHTML(){
   '<div class="btn-row"><button class="btn btn-ok" onclick="setQuoteStatus(\'accepte\')">✅ Marquer accepté</button>'+
   '<button class="btn btn-ghost" onclick="setQuoteStatus(\'refuse\')">❌ Marquer refusé</button></div>'+
   (q.id&&q.status==='accepte'?'<button class="btn btn-primary btn-block" style="margin:10px 0" onclick="saveQuote(false);quoteToInvoiceForm(editingQuote.id)">🧾 Transformer en facture</button>':'')+
-  (q.id?'<button class="btn btn-danger btn-block" onclick="confirmBox(\'Supprimer définitivement ce devis ?\',\'Oui, supprimer\',\'deleteQuote\',\''+q.id+'\')">🗑️ Supprimer ce devis</button>':'')+
+  (q.id?'<button class="btn btn-danger btn-block" onclick="confirmBox(\'Supprimer définitivement ce devis ? Son PDF sera aussi supprimé de Google Drive.\',\'Oui, supprimer\',\'deleteQuote\',\''+q.id+'\')">🗑️ Supprimer ce devis</button>':'')+
   '</div></div>';
 }
 function readQuoteForm(){
@@ -695,7 +695,27 @@ function duplicateQuote(){
   editingQuote=copy;render();toast('Copie créée : enregistre-la pour lui donner un numéro.');
 }
 function setQuoteStatus(st){readQuoteForm();editingQuote.status=st;if(saveQuote(false)){toast('Statut : '+QSTATUS[st][0]+'.');render();}}
-function deleteQuote(id){S.quotes=S.quotes.filter(q=>q.id!==id);save();editingQuote=null;tab='devis';render();toast('Devis supprimé.');}
+async function deleteQuote(id){
+  const q=S.quotes.find(x=>x.id===id);
+  const token=q&&q.signature?q.signature.token:'';
+  const api=S.settings.appsScriptUrl.trim();
+  let remote=false;
+  if(token&&api&&S.settings.secretKey.trim()){
+    toast('🗑️ Suppression du devis et de son PDF Drive…');
+    try{
+      const payload={action:'deleteQuote',key:S.settings.secretKey.trim(),token:token};
+      const r=await fetch(api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+      let data=null; try{data=await r.json();}catch(e){}
+      if(!data||data.ok!==true)throw new Error((data&&data.error)||'réponse Google illisible');
+      remote=true;
+    }catch(e){
+      toast('⚠️ Suppression Google impossible ('+e.message+'). Le devis n\'a pas été supprimé, réessaie.');
+      return;
+    }
+  }
+  S.quotes=S.quotes.filter(x=>x.id!==id);save();editingQuote=null;tab='devis';render();
+  toast(remote?'✅ Devis et PDF Drive supprimés.':'Devis supprimé.');
+}
 /* ============ Aperçu document (toujours fond blanc) ============ */
 function docClient(doc){
   if(doc.clientSnapshot) return doc.clientSnapshot;

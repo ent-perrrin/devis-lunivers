@@ -120,6 +120,7 @@ function doPost(e) {
     if (data.action === 'rdv') return json_(sendRdv_(data));
     if (data.action === 'sign') return json_(signQuote_(data));
     if (data.action === 'refuse') return json_(refuseQuote_(data));
+    if (data.action === 'deleteQuote') return json_(deleteQuote_(data));
     return json_({ ok: false, error: 'action inconnue' });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
@@ -268,6 +269,29 @@ function refuseQuote_(data) {
       '\nDans ton appli, le devis passe en Refusé.'
   });
   return { ok: true, status: 'refused', refusedAt: refusedAt, refuseReason: reason };
+}
+
+/* ---------- Suppression complète d'un devis ---------- */
+function trashFile_(fileId) {
+  if (!fileId) return false;
+  try {
+    DriveApp.getFileById(String(fileId)).setTrashed(true);
+    return true;
+  } catch (err) {
+    return false; /* fichier déjà absent : on continue proprement */
+  }
+}
+function deleteQuote_(data) {
+  checkKey_(data);
+  if (!data.token || String(data.token).length < 24) throw new Error('jeton manquant');
+  var sh = sheet_();
+  var found = findRow_(sh, data.token);
+  if (!found) return { ok: true, deleted: false, notFound: true };
+  var v = found.values;
+  var pdfTrashed = trashFile_(v[col_('pdfFileId') - 1]);
+  var signedTrashed = trashFile_(v[col_('signedFileId') - 1]);
+  sh.deleteRow(found.row);
+  return { ok: true, deleted: true, pdfTrashed: pdfTrashed, signedTrashed: signedTrashed };
 }
 
 /* ---------- Autorisation (à exécuter une fois dans l'éditeur) ---------- */
