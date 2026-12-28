@@ -189,10 +189,56 @@ function eur(n){return (Math.round((+n||0)*100)/100).toLocaleString('fr-FR',{sty
 function fmtDate(d){if(!d)return'';const x=new Date(d);return isNaN(x)?String(d):x.toLocaleDateString('fr-FR');}
 function fmtDateTime(d){if(!d)return'';const x=new Date(d);return isNaN(x)?String(d):x.toLocaleDateString('fr-FR')+' à '+x.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
 function todayISO(){return new Date().toISOString().slice(0,10);}
-function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',4200);}
+function toast(msg,ms){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',ms||4200);}
 function clientName(c){return c?((c.first||'')+' '+(c.last||'')).trim()||'Client sans nom':'Client';}
 function getClient(id){return S.clients.find(c=>c.id===id);}
 function logoSrc(){return S.settings.logo||window.LUNIVERS_LOGO||'icon.svg';}
+
+/*CONFIG-START*/
+/* Lien de configuration en un tap :
+   #configurer=<base64url(JSON {"appsScriptUrl":"https://script.google.com/macros/s/.../exec","secretKey":"..."})>
+   Le fragment n'est jamais envoyé au serveur ; il est retiré de l'adresse après lecture. */
+function decodeBase64UrlUtf8(value){
+  let b64=String(value||'').replace(/-/g,'+').replace(/_/g,'/');
+  if(!/^[A-Za-z0-9+/]*={0,2}$/.test(b64)) throw new Error('base64url invalide');
+  b64=b64.replace(/=+$/,'');
+  while(b64.length%4) b64+='=';
+  const binary=atob(b64);
+  const bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
+  return new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+}
+function parseConfigPayload(payload){
+  const data=JSON.parse(decodeBase64UrlUtf8(payload));
+  if(!data||typeof data!=='object'||Array.isArray(data)) throw new Error('configuration invalide');
+  const appsScriptUrl=typeof data.appsScriptUrl==='string'?data.appsScriptUrl.trim():'';
+  const secretKey=typeof data.secretKey==='string'?data.secretKey.trim():'';
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec(?:\?[^\s#]*)?$/.test(appsScriptUrl)) throw new Error('adresse Apps Script invalide');
+  if(!secretKey||secretKey.length>500) throw new Error('clé secrète invalide');
+  return {appsScriptUrl,secretKey};
+}
+function applyConfigFromHash(){
+  const hash=String(location.hash||'');
+  if(!hash.startsWith('#configurer=')) return false;
+  try{
+    let payload=hash.slice('#configurer='.length);
+    try{ payload=decodeURIComponent(payload); }catch(e){ /* payload déjà en base64url brut */ }
+    const config=parseConfigPayload(payload);
+    S.settings.appsScriptUrl=config.appsScriptUrl;
+    S.settings.secretKey=config.secretKey;
+    save();
+    history.replaceState(null,'',location.pathname+location.search);
+    toast('✅ Envoi par mail configuré',6000);
+    return true;
+  }catch(e){
+    /* Ne rien écraser ; retirer quand même le fragment pour ne pas laisser
+       une éventuelle clé visible dans la barre d'adresse ou l'historique. */
+    try{ history.replaceState(null,'',location.pathname+location.search); }catch(_e){}
+    toast('⚠️ Lien de configuration invalide : rien n’a été modifié.',6000);
+    return false;
+  }
+}
+/*CONFIG-END*/
 
 /*CALC-START*/
 /* Calculs : remise % d'abord, puis ambassadeur (% du reste ou €), TVA optionnelle, acompte sur TTC */
@@ -1215,7 +1261,10 @@ document.getElementById('importFile').addEventListener('change',function(){
 });
 
 /* ============ Démarrage ============ */
+const configAppliedAtStartup=applyConfigFromHash();
 render();
+if(configAppliedAtStartup){hideSplash();toast('✅ Envoi par mail configuré',6000);}
+window.addEventListener('hashchange',()=>{if(applyConfigFromHash()){hideSplash();render();}});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
