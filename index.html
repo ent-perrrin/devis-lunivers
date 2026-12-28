@@ -17,99 +17,107 @@
 :root{
   --navy:#1B3A6B; --orange:#F07A1A; --bg:#F2F5FA; --card:#FFFFFF; --text:#14243E;
   --muted:#5B6B82; --line:#D8E1EE; --ok:#1E7B34; --warn:#B26A00; --bad:#B3261E;
-  --input:#FFFFFF; --shadow:0 4px 18px rgba(27,58,107,.12); --radius:16px;
+  --input:#FFFFFF; --shadow:0 2px 10px rgba(27,58,107,.08); --radius:14px;
 }
 [data-theme="dark"]{
   --bg:#0D1626; --card:#16233C; --text:#EEF3FB; --muted:#A9B8CF; --line:#2A3D5E;
-  --input:#101D33; --shadow:0 4px 18px rgba(0,0,0,.4);
+  --input:#101D33; --shadow:0 2px 10px rgba(0,0,0,.32);
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
-body{font-family:'Barlow',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);font-size:18px;line-height:1.4;padding-bottom:96px}
+body{font-family:'Barlow',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);font-size:16px;line-height:1.42;padding-bottom:82px}
 h1,h2,h3,.cond{font-family:'Barlow Condensed','Barlow',sans-serif;letter-spacing:.02em}
 button{font-family:inherit;cursor:pointer}
-input,select,textarea{font-family:inherit;font-size:18px;color:var(--text);background:var(--input);border:2px solid var(--line);border-radius:12px;padding:14px;width:100%;min-height:56px}
-textarea{min-height:84px;resize:vertical}
-label{display:block;font-weight:600;margin:14px 0 6px}
+input,select,textarea{font-family:inherit;font-size:16px;color:var(--text);background:var(--input);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:46px;outline:none}input:focus,select:focus,textarea:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(240,122,26,.16)}
+textarea{min-height:72px;resize:vertical}
+label{display:block;font-weight:600;font-size:14px;margin:11px 0 5px}h1{font-size:29px;line-height:1.08;margin:8px 0 14px}h2{font-size:22px;line-height:1.12;margin:4px 0 10px}h3{font-size:18px;margin:6px 0 8px}
 small,.muted{color:var(--muted)}
 /* Ouverture */
 #splash{position:fixed;inset:0;background:#fff;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;transition:opacity .4s}
-#splash img{max-width:min(420px,86vw);max-height:52vh;object-fit:contain}
+#splash img{max-width:min(380px,84vw);max-height:48vh;object-fit:contain}
 #splash.hide{opacity:0;pointer-events:none}
 /* En-tête */
-header{position:sticky;top:0;z-index:50;background:var(--card);border-bottom:3px solid var(--orange);box-shadow:var(--shadow)}
-.header-in{max-width:1280px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:8px 16px}
+header{position:sticky;top:0;z-index:50;background:var(--card);border-bottom:2px solid var(--orange);box-shadow:var(--shadow)}
+.header-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:11px;padding:7px 14px}
 .header-in .logo-box{background:#fff;border-radius:12px;padding:4px 8px;display:flex;align-items:center}
-.header-in .logo-box img{height:52px;max-width:150px;object-fit:contain}
+.header-in .logo-box img{height:42px;max-width:128px;object-fit:contain}
 .header-in .title{flex:1;min-width:0}
-.header-in .title b{font-family:'Barlow Condensed';font-size:26px;color:var(--navy);display:block;line-height:1.05}
+.header-in .title b{font-family:'Barlow Condensed';font-size:22px;font-weight:650;color:var(--navy);display:block;line-height:1.05}
 [data-theme="dark"] .header-in .title b{color:#fff}
-.header-in .title span{color:var(--muted);font-size:15px}
-.icon-btn{min-width:56px;min-height:56px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--text);font-size:24px}
+.header-in .title span{color:var(--muted);font-size:13px}
+.icon-btn{min-width:44px;min-height:44px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:20px}
 /* Navigation */
-nav{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--card);border-top:2px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding-bottom:env(safe-area-inset-bottom)}
-nav button{background:none;border:none;color:var(--muted);font-size:13px;font-weight:600;padding:10px 2px 8px;min-height:68px}
-nav button .ic{display:block;font-size:26px;line-height:1.1}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border:none;color:var(--muted);font-size:12px;font-weight:600;padding:7px 2px 6px;min-height:58px}
+nav button .ic{display:block;font-size:21px;line-height:1.12}
 nav button.active{color:var(--orange)}
-main{max-width:1280px;margin:0 auto;padding:16px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:60px;padding:14px 22px;border-radius:14px;border:none;font-size:19px;font-weight:700;text-decoration:none}
+main{max-width:1180px;margin:0 auto;padding:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:48px;padding:10px 16px;border-radius:11px;border:none;font-size:16px;font-weight:650;line-height:1.15;text-decoration:none}
 .btn-primary{background:var(--orange);color:#fff}
 .btn-navy{background:var(--navy);color:#fff}
-.btn-ghost{background:var(--card);color:var(--text);border:2px solid var(--line)}
+.btn-ghost{background:var(--card);color:var(--text);border:1px solid var(--line)}
 .btn-danger{background:var(--bad);color:#fff}
 .btn-ok{background:var(--ok);color:#fff}
 .btn-block{width:100%}
-.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
-.btn-row .btn{flex:1;min-width:150px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin:12px 0}
-.grid{display:grid;gap:12px}
-.chip{display:inline-block;padding:4px 12px;border-radius:999px;font-weight:700;font-size:15px;background:var(--bg);border:1px solid var(--line)}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.btn-row .btn{flex:1;min-width:138px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin:10px 0}button.card{font-family:inherit;color:var(--text)}
+.grid{display:grid;gap:10px}
+.chip{display:inline-block;padding:3px 9px;border-radius:999px;font-weight:650;font-size:13px;background:var(--bg);border:1px solid var(--line)}
 .chip.wait{color:var(--warn)} .chip.ok{color:var(--ok)} .chip.bad{color:var(--bad)} .chip.navy{color:var(--navy)}
 [data-theme="dark"] .chip.navy{color:#9FC1F5}
 .filters{display:flex;gap:8px;overflow-x:auto;padding:6px 0}
-.filters button{flex:0 0 auto;min-height:52px;padding:10px 18px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--text);font-weight:700;font-size:17px}
+.filters button{flex:0 0 auto;min-height:42px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text);font-weight:650;font-size:15px}
 .filters button.active{background:var(--navy);color:#fff;border-color:var(--navy)}
 .search{margin:10px 0}
 .item-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
-.item-head .num{font-family:'Barlow Condensed';font-size:24px;font-weight:700;color:var(--navy)}
+.item-head .num{font-family:'Barlow Condensed';font-size:21px;font-weight:650;color:var(--navy)}
 [data-theme="dark"] .item-head .num{color:#9FC1F5}
-.amount{font-family:'Barlow Condensed';font-size:28px;font-weight:700}
+.amount{font-family:'Barlow Condensed';font-size:24px;font-weight:650}
 .totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.totals .t{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;text-align:center}
-.totals .t b{display:block;font-family:'Barlow Condensed';font-size:30px}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
-.line-card{border:2px solid var(--line);border-radius:14px;padding:12px;margin:12px 0;background:var(--card)}
-.line-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.line-tools button{min-height:52px;min-width:56px;padding:8px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--text);font-weight:700;font-size:17px}
+.totals .t{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px;text-align:center}
+.totals .t b{display:block;font-family:'Barlow Condensed';font-size:26px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.line-card{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:var(--bg)}
+.line-tools{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.line-tools button{min-height:42px;min-width:48px;padding:7px 11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font-weight:600;font-size:14px}
 table{width:100%;border-collapse:collapse}
 th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 td.num,th.num{text-align:right;white-space:nowrap}
-.preview{background:#fff;color:#14243E;border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);font-size:16px}
+.preview{background:#fff;color:#14243E;border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);font-size:15px}
 .preview img.logo{max-height:90px;max-width:240px;object-fit:contain}
 .preview h2{color:var(--navy);margin:6px 0}
 .preview .orange{color:var(--orange)}
 .modal-bg{position:fixed;inset:0;background:rgba(10,20,40,.55);z-index:100;display:flex;align-items:flex-end;justify-content:center}
-.modal{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px}
-#toast{position:fixed;left:16px;right:16px;bottom:96px;z-index:150;background:var(--navy);color:#fff;border-radius:14px;padding:16px;font-weight:600;display:none;box-shadow:var(--shadow)}
+.modal{background:var(--bg);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px}
+#toast{position:fixed;left:14px;right:14px;bottom:82px;z-index:150;background:var(--navy);color:#fff;border-radius:12px;padding:13px 15px;font-weight:600;display:none;box-shadow:var(--shadow)}
 .addr-wrap{position:relative}
-.addr-list{position:absolute;left:0;right:0;top:100%;z-index:80;background:var(--card);border:2px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
-.addr-list button{display:block;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid var(--line);padding:14px;color:var(--text);font-size:17px;min-height:56px}
-.calc-display{background:var(--navy);color:#fff;border-radius:16px;padding:20px;font-family:'Barlow Condensed';font-size:44px;text-align:right;min-height:92px;word-break:break-all}
-.calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
-.calc-grid button{min-height:72px;font-size:28px;font-weight:700;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--text)}
-.calc-grid button.op{background:var(--orange);color:#fff;border-color:var(--orange)}
-.check{display:flex;align-items:center;gap:12px;font-weight:600;margin:14px 0}
-.check input{width:30px;height:30px;min-height:30px;flex:0 0 auto}
+.addr-list{position:absolute;left:0;right:0;top:100%;z-index:80;background:var(--card);border:1px solid var(--line);border-radius:11px;overflow:hidden;box-shadow:var(--shadow)}
+.addr-list button{display:block;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid var(--line);padding:11px 12px;color:var(--text);font-size:15px;min-height:46px}
+.client-picker{max-height:252px;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:11px;background:var(--input);margin-top:8px}
+.client-choice{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;text-align:left;background:none;border:none;border-bottom:1px solid var(--line);padding:11px 12px;color:var(--text);font-size:15px;min-height:50px}
+.client-choice:last-child{border-bottom:none}
+.client-choice.selected{background:rgba(240,122,26,.13);box-shadow:inset 3px 0 0 var(--orange)}
+.client-choice small{display:block;color:var(--muted);margin-top:1px}
+.mini-panel{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.mini-panel h3{margin-top:0;color:var(--navy)}
+[data-theme="dark"] .mini-panel h3{color:#9FC1F5}
+.catalog-buttons{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.catalog-buttons .btn{flex:1 1 44%}
+.line-total{text-align:right;font-weight:700;margin-top:8px}
+.stat-icon{font-size:24px;line-height:1}
+.check{display:flex;align-items:center;gap:10px;font-weight:600;margin:12px 0}
+.check input{width:24px;height:24px;min-height:24px;flex:0 0 auto}
 #printArea{display:none}
 @media(min-width:900px){
   body{padding-bottom:24px}
-  nav{position:sticky;top:73px;bottom:auto;border-top:none;border-bottom:2px solid var(--line)}
-  nav button{min-height:60px;font-size:17px}
-  nav button .ic{display:inline;font-size:20px;margin-right:6px}
+  nav{position:sticky;top:58px;bottom:auto;border-top:none;border-bottom:1px solid var(--line)}
+  nav button{min-height:50px;font-size:15px}
+  nav button .ic{display:inline;font-size:17px;margin-right:5px}
   .grid{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
   .editor-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
-  .editor-grid .preview{position:sticky;top:150px}
+  .editor-grid .preview{position:sticky;top:128px}
   .modal-bg{align-items:center}
   .modal{border-radius:20px}
   #toast{left:auto;right:24px;bottom:24px;max-width:460px}
@@ -148,7 +156,7 @@ td.num,th.num{text-align:right;white-space:nowrap}
 <body>
 <div id="splash">
   <img id="splashLogo" src="icon.svg" alt="L'Univers de la Rénovation">
-  <button class="btn btn-primary" style="min-width:240px" onclick="hideSplash()">Commencer</button>
+  <button class="btn btn-primary" style="min-width:190px" onclick="hideSplash()">Commencer</button>
 </div>
 <header>
   <div class="header-in">
@@ -169,19 +177,35 @@ td.num,th.num{text-align:right;white-space:nowrap}
 /* ============ Données ============ */
 const LS_KEY='lunivers-devis-v1';
 const UNITS=['u','m²','ml','m','h','j','forfait','lot'];
-const DEFAULT_CATALOG=['Nettoyage de toiture','Traitement antimousse','Traitement hydrofuge','Nettoyage de gouttières','Nettoyage de façade','Nettoyage de terrasse','Nettoyage de murets','Réparation de toiture','Zinguerie','Réfection de faîtage','Déplacement']
-  .map(n=>({name:n,unit:n==='Déplacement'?'forfait':((n.includes('gouttières')||n==='Zinguerie'||n.includes('faîtage'))?'ml':'m²'),price:0}));
+/* Aucune prestation préremplie : le catalogue est créé par l'utilisateur. */
+/*MIGRATION-START*/
+function migrateCatalogOnce(state){
+  if(!state||typeof state!=='object')return false;
+  if(!state.settings||typeof state.settings!=='object')state.settings={};
+  if(state.settings.catalogResetV2){
+    if(!Array.isArray(state.settings.catalog))state.settings.catalog=[];
+    return false;
+  }
+  state.settings.catalog=[];
+  state.settings.catalogResetV2=true;
+  return true;
+}
+/*MIGRATION-END*/
 function defaultState(){return {
   settings:{company:"L'Univers de la Rénovation",owner:'Dawson Perrin',legal:'Entrepreneur individuel (EI)',
     address:'7 rue Jean Bertin, 39800 Poligny',siret:'851 395 137 00025',rcs:'RCS Lons-le-Saunier 851 395 137',
     phone:'06 10 29 52 37',email:'lunivers.renovation@gmail.com',website:'luniversdelarenovation.fr',hours:'Lun.–sam. 9h–12h',decennale:'',logo:'',tvaEnabled:false,tvaRate:10,
     appsScriptUrl:'',secretKey:'',signatureBaseUrl:'',theme:'light',
-    nextQuote:{},nextInvoice:{},catalog:JSON.parse(JSON.stringify(DEFAULT_CATALOG))},
+    nextQuote:{},nextInvoice:{},catalog:[],catalogResetV2:true},
   clients:[],quotes:[],invoices:[]
 };}
 let S;
 try{ S=JSON.parse(localStorage.getItem(LS_KEY))||defaultState(); }catch(e){ S=defaultState(); }
 if(!S.settings) S=defaultState();
+if(!Array.isArray(S.clients))S.clients=[];
+if(!Array.isArray(S.quotes))S.quotes=[];
+if(!Array.isArray(S.invoices))S.invoices=[];
+if(migrateCatalogOnce(S)){try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){}}
 function save(){ try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){toast('⚠️ Mémoire pleine : exporte une sauvegarde.');} }
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,9);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -282,8 +306,8 @@ function sigChip(q){
 }
 /* ============ Navigation ============ */
 let tab='accueil', editingQuote=null, editingClientId=null;
-const ui={qFilter:'tous',qSearch:'',cSearch:'',iFilter:'toutes',calc:'',calcExpr:''};
-const TABS=[['accueil','🏠','Accueil'],['clients','👥','Clients'],['devis','📄','Devis'],['factures','🧾','Factures'],['calc','🧮','Calculer'],['reglages','⚙️','Réglages']];
+const ui={qFilter:'tous',qSearch:'',cSearch:'',iFilter:'toutes',qClientSearch:''};
+const TABS=[['accueil','🏠','Accueil'],['clients','👥','Clients'],['devis','📄','Devis'],['factures','🧾','Factures'],['reglages','⚙️','Réglages']];
 function hideSplash(){document.getElementById('splash').classList.add('hide');}
 setTimeout(hideSplash,2200);
 function applyTheme(){
@@ -305,7 +329,6 @@ function render(){
   else if(tab==='clients') app.innerHTML=clientsHTML();
   else if(tab==='devis') app.innerHTML=quotesHTML();
   else if(tab==='factures') app.innerHTML=invoicesHTML();
-  else if(tab==='calc') app.innerHTML=calcHTML();
   else app.innerHTML=settingsHTML();
   bindAddressInputs();
 }
@@ -319,23 +342,31 @@ function confirmBox(msg,onYesLabel,fnName,arg){
 
 /* ============ Tableau de bord ============ */
 function dashboardHTML(){
+  const year=new Date().getFullYear();
   const sum=(arr,f)=>arr.reduce((a,x)=>a+f(x),0);
-  const att=S.quotes.filter(q=>q.status==='attente'),ref=S.quotes.filter(q=>q.status==='refuse'),
-        acc=S.quotes.filter(q=>q.status==='accepte'),pay=S.invoices.filter(i=>invoiceStatus(i)==='payee'),
-        apayer=S.invoices.filter(i=>invoiceStatus(i)!=='payee');
-  const card=(icon,label,list,amount,color,action)=>'<button class="card" style="text-align:left;width:100%;cursor:pointer" onclick="'+action+'">'+
-    '<div style="font-size:34px">'+icon+'</div><div class="cond" style="font-size:24px;font-weight:700">'+label+'</div>'+
+  const quoteAmount=q=>quoteTotals(q).ttc;
+  const invoiceAmount=i=>((i.totals&&i.totals.ttc)||0)-(i.depositDeducted||0);
+  const inYear=(d,y)=>!!d&&new Date(d).getFullYear()===y;
+  const yearQuotes=S.quotes.filter(q=>inYear(q.date,year));
+  const att=S.quotes.filter(q=>q.status==='attente');
+  const ref=yearQuotes.filter(q=>q.status==='refuse');
+  const acc=yearQuotes.filter(q=>q.status==='accepte');
+  const pay=S.invoices.filter(i=>invoiceStatus(i)==='payee'&&inYear(i.paidDate||i.date,year));
+  const apayer=S.invoices.filter(i=>invoiceStatus(i)!=='payee');
+  const card=(icon,label,list,amount,color,action)=>'<button class="card" style="text-align:left;width:100%;cursor:pointer;margin:0" onclick="'+action+'">'+
+    '<div class="stat-icon">'+icon+'</div><div class="cond" style="font-size:20px;font-weight:650;margin-top:5px">'+label+'</div>'+
     '<div class="amount" style="color:'+color+'">'+list.length+'</div><div class="muted">'+eur(amount)+'</div></button>';
   const nextRdv=[...S.clients].filter(c=>c.rdv&&new Date(c.rdv)>=new Date()).sort((a,b)=>a.rdv.localeCompare(b.rdv)).slice(0,3);
-  return '<h1>Bonjour, voici tes chiffres</h1>'+
+  return '<h1>Bonjour, voici ton bilan '+year+'</h1>'+
   '<div class="btn-row"><button class="btn btn-primary" onclick="newQuote()">➕ Nouveau devis</button>'+
   '<button class="btn btn-navy" onclick="tab=\'clients\';render();clientForm()">➕ Nouveau client</button></div>'+
   '<div class="grid">'+
-  card('⏳','Devis en attente',att,sum(att,q=>quoteTotals(q).ttc),'var(--warn)',"ui.qFilter='attente';go('devis')")+
-  card('✅','Devis acceptés',acc,sum(acc,q=>quoteTotals(q).ttc),'var(--ok)',"ui.qFilter='accepte';go('devis')")+
-  card('❌','Devis refusés',ref,sum(ref,q=>quoteTotals(q).ttc),'var(--bad)',"ui.qFilter='refuse';go('devis')")+
-  card('🧾','Factures payées',pay,sum(pay,i=>i.totals.ttc-(i.depositDeducted||0)),'var(--ok)',"ui.iFilter='payee';go('factures')")+
-  card('💶','Factures à encaisser',apayer,sum(apayer,i=>i.totals.ttc-(i.depositDeducted||0)),'var(--navy)',"ui.iFilter='apayer';go('factures')")+
+  card('📄','Devis faits en '+year,yearQuotes,sum(yearQuotes,quoteAmount),'var(--navy)',"ui.qFilter='tous';go('devis')")+
+  card('⏳','Devis en attente',att,sum(att,quoteAmount),'var(--warn)',"ui.qFilter='attente';go('devis')")+
+  card('✅','Devis acceptés en '+year,acc,sum(acc,quoteAmount),'var(--ok)',"ui.qFilter='accepte';go('devis')")+
+  card('❌','Devis refusés en '+year,ref,sum(ref,quoteAmount),'var(--bad)',"ui.qFilter='refuse';go('devis')")+
+  card('🧾','Factures payées en '+year,pay,sum(pay,invoiceAmount),'var(--ok)',"ui.iFilter='payee';go('factures')")+
+  card('💶','Factures à encaisser',apayer,sum(apayer,invoiceAmount),'var(--navy)',"ui.iFilter='apayer';go('factures')")+
   '</div>'+
   (nextRdv.length?'<div class="card"><h2>📅 Prochains rendez-vous</h2>'+nextRdv.map(c=>'<p><b>'+esc(fmtDateTime(c.rdv))+'</b> — '+esc(clientName(c))+(c.address?' · '+esc(c.address):'')+'</p>').join('')+'</div>':'');
 }
@@ -371,26 +402,30 @@ function clientForm(id){
   const c=id?getClient(id):{first:'',last:'',address:'',phone:'',email:'',works:'',rdv:'',status:'rdv'};
   editingClientId=id||null;
   modal('<h2>'+(id?'Modifier le client':'Nouveau client')+'</h2>'+
-  '<div class="row2"><div><label>Prénom</label><input id="cf-first" value="'+esc(c.first)+'"></div>'+
-  '<div><label>Nom</label><input id="cf-last" value="'+esc(c.last)+'"></div></div>'+
+  '<div class="row2"><div><label>Nom</label><input id="cf-last" autocomplete="family-name" value="'+esc(c.last)+'"></div>'+
+  '<div><label>Prénom</label><input id="cf-first" autocomplete="given-name" value="'+esc(c.first)+'"></div></div>'+
   '<label>Adresse</label><div class="addr-wrap"><input id="cf-address" class="addr-input" autocomplete="off" placeholder="Commence à taper l\'adresse…" value="'+esc(c.address)+'"><div class="addr-list" style="display:none"></div></div>'+
-  '<div class="row2"><div><label>Téléphone</label><input id="cf-phone" type="tel" value="'+esc(c.phone)+'"></div>'+
-  '<div><label>E-mail</label><input id="cf-email" type="email" value="'+esc(c.email)+'"></div></div>'+
-  '<label>Travaux</label><input id="cf-works" value="'+esc(c.works)+'" placeholder="Ex : nettoyage de toiture">'+
-  '<label>Date et heure du RDV</label><input id="cf-rdv" type="datetime-local" value="'+esc(c.rdv||'')+'">'+
+  '<label>Travaux à réaliser</label><input id="cf-works" value="'+esc(c.works)+'" placeholder="Ex : nettoyage de toiture">'+
+  '<div class="row2"><div><label>Numéro de portable</label><input id="cf-phone" type="tel" autocomplete="tel" value="'+esc(c.phone)+'"></div>'+
+  '<div><label>Adresse mail</label><input id="cf-email" type="email" autocomplete="email" value="'+esc(c.email)+'"></div></div>'+
+  '<label>Date de rendez-vous</label><input id="cf-rdv" type="datetime-local" value="'+esc(c.rdv||'')+'">'+
   '<label>Statut</label><select id="cf-status"><option value="rdv"'+(c.status!=='fait'?' selected':'')+'>RDV à venir</option><option value="fait"'+(c.status==='fait'?' selected':'')+'>Travaux réalisés</option></select>'+
   '<div class="btn-row"><button class="btn btn-ghost" onclick="closeModal()">Annuler</button>'+
-  '<button class="btn btn-primary" onclick="saveClient()">💾 Enregistrer</button></div>'+
-  (id?'<button class="btn btn-danger btn-block" onclick="confirmBox(\'Supprimer ce client ? Ses devis et factures resteront.\',\'Oui, supprimer\',\'deleteClient\',\''+id+'\')">🗑️ Supprimer ce client</button>':''));
+  '<button class="btn btn-primary" onclick="saveClient(false)">💾 Enregistrer</button></div>'+
+  '<button class="btn btn-navy btn-block" onclick="saveClient(true)">📅 Enregistrer et envoyer le rendez-vous au client</button>'+
+  (id?'<button class="btn btn-danger btn-block" style="margin-top:10px" onclick="confirmBox(\'Supprimer ce client ? Ses devis et factures resteront.\',\'Oui, supprimer\',\'deleteClient\',\''+id+'\')">🗑️ Supprimer ce client</button>':''));
 }
-function saveClient(){
+function saveClient(openRdv){
   const v=id=>document.getElementById(id).value.trim();
   const data={first:v('cf-first'),last:v('cf-last'),address:v('cf-address'),phone:v('cf-phone'),email:v('cf-email'),works:v('cf-works'),rdv:v('cf-rdv'),status:v('cf-status'),updatedAt:Date.now()};
-  if(!data.first&&!data.last){toast('Mets au moins un prénom ou un nom.');return;}
-  if(editingClientId){Object.assign(getClient(editingClientId),data);}
-  else S.clients.push(Object.assign({id:uid()},data));
+  if(!data.first&&!data.last){toast('Mets au moins un nom ou un prénom.');return;}
+  let clientId=editingClientId;
+  if(clientId){Object.assign(getClient(clientId),data);}
+  else{clientId=uid();S.clients.push(Object.assign({id:clientId},data));}
   save();closeModal();render();toast('✅ Client enregistré.');
+  if(openRdv)rdvForm(clientId);
 }
+
 function deleteClient(id){S.clients=S.clients.filter(c=>c.id!==id);save();render();toast('Client supprimé.');}
 function findOrCreateClient(data){
   const norm=s=>String(s||'').trim().toLowerCase();
@@ -537,6 +572,65 @@ function quotesHTML(){
   }).join('')+'</div>'
   :'<div class="card">Aucun devis ici. Appuie sur « Nouveau devis » pour commencer. Le prochain numéro sera '+esc(nextNumber('D',year,S.settings.nextQuote))+'.</div>');
 }
+/*CLIENTSEARCH-START*/
+function normalizeSearch(value){
+  return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+}
+function clientMatchesSearch(client,query){
+  const q=normalizeSearch(query);
+  if(!q)return true;
+  const haystack=normalizeSearch([clientName(client),client&&client.last,client&&client.first,
+    client&&client.address,client&&client.phone,client&&client.email].join(' '));
+  return q.split(/\s+/).every(word=>haystack.includes(word));
+}
+/*CLIENTSEARCH-END*/
+function filterQuoteClients(value){
+  ui.qClientSearch=value;
+  document.querySelectorAll('.client-choice[data-client-search]').forEach(btn=>{
+    btn.style.display=btn.dataset.clientSearch.includes(normalizeSearch(value))?'flex':'none';
+  });
+  const empty=document.getElementById('q-client-empty');
+  if(empty){
+    const visible=[...document.querySelectorAll('.client-choice[data-client-id]')]
+      .some(btn=>btn.style.display!=='none');
+    empty.style.display=visible?'none':'block';
+  }
+}
+function selectQuoteClient(id){
+  readQuoteForm();
+  editingQuote.clientId=id||'';
+  render();
+}
+function catalogPrestationForm(){
+  readQuoteForm();
+  modal('<h2>Ajouter une prestation</h2>'+
+  '<p class="muted">Elle sera enregistrée dans tes prestations et réutilisable sur tes prochains devis.</p>'+
+  '<label>Nom de la prestation</label><input id="cat-name" placeholder="Ex : Nettoyage de toiture">'+
+  '<label>Détail</label><input id="cat-detail" placeholder="Précisions (optionnel)">'+
+  '<div class="row2"><div><label>Unité</label><select id="cat-unit">'+UNITS.map(u=>'<option'+(u==='m²'?' selected':'')+'>'+u+'</option>').join('')+'</select></div>'+
+  '<div><label>Prix (€)</label><input id="cat-price" type="number" step="0.01" min="0" value="0"></div></div>'+
+  '<div class="btn-row"><button class="btn btn-ghost" onclick="closeModal()">Annuler</button>'+
+  '<button class="btn btn-primary" onclick="saveCatalogPrestation()">💾 Enregistrer la prestation</button></div>');
+  const input=document.getElementById('cat-name'); if(input)input.focus();
+}
+function saveCatalogPrestation(){
+  const v=id=>document.getElementById(id).value.trim();
+  const item={name:v('cat-name'),detail:v('cat-detail'),unit:v('cat-unit')||'m²',price:+v('cat-price')||0};
+  if(!item.name){toast('Mets le nom de la prestation.');return;}
+  const existing=S.settings.catalog.find(c=>normalizeSearch(c.name)===normalizeSearch(item.name));
+  if(existing)Object.assign(existing,item);else S.settings.catalog.push(item);
+  editingQuote.lines.push({name:item.name,detail:item.detail,qty:1,unit:item.unit,price:item.price});
+  save();closeModal();render();toast('✅ Prestation enregistrée et ajoutée au devis.');
+}
+function saveLineAsCatalog(i){
+  readQuoteForm();
+  const line=editingQuote.lines[i];
+  if(!line||!String(line.name||'').trim()){toast('Écris d\'abord la prestation sur la ligne.');return;}
+  const item={name:String(line.name).trim(),detail:line.detail||'',unit:line.unit||'m²',price:+line.price||0};
+  const existing=S.settings.catalog.find(c=>normalizeSearch(c.name)===normalizeSearch(item.name));
+  if(existing)Object.assign(existing,item);else S.settings.catalog.push(item);
+  save();render();toast('✅ Prestation enregistrée dans tes prestations.');
+}
 function blankQuote(clientId){
   return {id:null,number:'',clientId:clientId||'',newClient:{first:'',last:'',address:'',phone:'',email:''},
     object:'',date:todayISO(),startDate:'',duration:'',validityDays:15,status:'brouillon',
@@ -548,51 +642,81 @@ function newQuote(clientId){editingQuote=blankQuote(clientId);tab='devis';render
 function openQuote(id){
   const q=S.quotes.find(x=>x.id===id); if(!q)return;
   editingQuote=JSON.parse(JSON.stringify(q));
+  if(!Array.isArray(editingQuote.lines)||!editingQuote.lines.length)
+    editingQuote.lines=[{name:'',detail:'',qty:1,unit:'m²',price:0}];
   editingQuote.newClient={first:'',last:'',address:'',phone:'',email:''};
   tab='devis';render();
 }
 function lineRowHTML(l,i){
-  return '<div class="line-card"><b class="cond" style="font-size:20px">Ligne '+(i+1)+'</b>'+
-  '<label>Prestation</label><input data-lf="name" data-i="'+i+'" value="'+esc(l.name)+'" placeholder="Ex : Nettoyage de toiture" list="catalogList">'+
+  return '<div class="line-card"><b class="cond" style="font-size:18px">Ligne '+(i+1)+'</b>'+
+  '<label>Description de la prestation</label><input data-lf="name" data-i="'+i+'" value="'+esc(l.name)+'" placeholder="Écris ta prestation" list="catalogList">'+
   '<label>Détail</label><input data-lf="detail" data-i="'+i+'" value="'+esc(l.detail||'')+'" placeholder="Précisions (optionnel)">'+
   '<div class="row3"><div><label>Quantité</label><input data-lf="qty" data-i="'+i+'" type="number" step="0.01" min="0" value="'+esc(l.qty)+'"></div>'+
   '<div><label>Unité</label><select data-lf="unit" data-i="'+i+'">'+UNITS.map(u=>'<option'+(u===l.unit?' selected':'')+'>'+u+'</option>').join('')+'</select></div>'+
-  '<div><label>Prix (€)</label><input data-lf="price" data-i="'+i+'" type="number" step="0.01" min="0" value="'+esc(l.price)+'"></div></div>'+
-  '<div style="text-align:right;font-weight:700;margin-top:8px">Total ligne : '+eur((+l.qty||0)*(+l.price||0))+'</div>'+
-  '<div class="line-tools"><button onclick="lineMove('+i+',-1)">⬆️ Monter</button><button onclick="lineMove('+i+',1)">⬇️ Descendre</button>'+
+  '<div><label>Prix unitaire (€)</label><input data-lf="price" data-i="'+i+'" type="number" step="0.01" min="0" value="'+esc(l.price)+'"></div></div>'+
+  '<div class="line-total">Total de la ligne : '+eur((+l.qty||0)*(+l.price||0))+'</div>'+
+  '<div class="line-tools"><button onclick="saveLineAsCatalog('+i+')">💾 Enregistrer la prestation</button>'+
+  '<button onclick="lineMove('+i+',-1)">⬆️ Monter</button><button onclick="lineMove('+i+',1)">⬇️ Descendre</button>'+
   '<button onclick="lineDup('+i+')">📋 Dupliquer</button><button onclick="lineDel('+i+')">🗑️ Supprimer</button></div></div>';
 }
+
 function quoteEditorHTML(){
   const q=editingQuote, year=new Date(q.date||todayISO()).getFullYear();
   const provNum=q.number||nextNumber('D',year,S.settings.nextQuote);
-  const clientOpts='<option value="">— Nouveau client ci-dessous —</option>'+S.clients.map(c=>'<option value="'+c.id+'"'+(c.id===q.clientId?' selected':'')+'>'+esc(clientName(c))+'</option>').join('');
+  const selectedClient=getClient(q.clientId);
+  const clientChoices=S.clients.map(c=>{
+    const search=normalizeSearch([clientName(c),c.last,c.first,c.address,c.phone,c.email].join(' '));
+    const visible=clientMatchesSearch(c,ui.qClientSearch);
+    return '<button type="button" class="client-choice'+(c.id===q.clientId?' selected':'')+
+      '" data-client-id="'+esc(c.id)+'" data-client-search="'+esc(search)+'" style="display:'+(visible?'flex':'none')+
+      '" onclick="selectQuoteClient(\''+c.id+'\')"><span><b>'+esc(clientName(c))+'</b>'+
+      (c.address?'<small>'+esc(c.address)+'</small>':'')+(c.phone?'<small>'+esc(c.phone)+'</small>':'')+
+      '</span><span>'+(c.id===q.clientId?'✅':'›')+'</span></button>';
+  }).join('');
+  const hasVisibleClient=S.clients.some(c=>clientMatchesSearch(c,ui.qClientSearch));
+  const catalogButtons=S.settings.catalog.length
+    ? '<div class="catalog-buttons">'+S.settings.catalog.map((c,i)=>'<button class="btn btn-ghost" onclick="addCatalogLine('+i+')">➕ '+esc(c.name)+(c.price?' · '+eur(c.price):'')+'</button>').join('')+'</div>'
+    : '<p class="muted">Aucune prestation enregistrée pour le moment. Ajoute la tienne, elle restera disponible pour tes prochains devis.</p>';
   return '<button class="btn btn-ghost" onclick="editingQuote=null;render()">⬅️ Retour aux devis</button>'+
   '<h1>Devis '+esc(provNum)+'</h1><div>'+sigChip(q)+'</div>'+
   '<datalist id="catalogList">'+S.settings.catalog.map(c=>'<option value="'+esc(c.name)+'">').join('')+'</datalist>'+
   '<div class="editor-grid"><div>'+
-  '<div class="card"><h2>Le client</h2><label>Client déjà enregistré</label><select id="q-client">'+clientOpts+'</select>'+
+  '<div class="card"><h2>Le client</h2>'+
+  '<label>Numéro du devis</label><input id="q-number" value="'+esc(provNum)+'" autocomplete="off">'+
+  '<p class="muted">Numéro automatique : tu peux le changer si tu veux.</p>'+
+  '<label>Chercher un client par son nom</label>'+
+  '<input id="q-client-search" type="search" placeholder="Tape un nom, par exemple Dupont…" value="'+esc(ui.qClientSearch)+'" oninput="filterQuoteClients(this.value)">'+
+  '<input id="q-client" type="hidden" value="'+esc(q.clientId||'')+'">'+
+  '<div class="client-picker" aria-label="Liste des clients, à faire défiler au doigt">'+
+  '<button type="button" class="client-choice'+(!q.clientId?' selected':'')+'" data-client-search="" onclick="selectQuoteClient(\'\')"><span><b>➕ Nouveau client</b><small>Remplir ses coordonnées ci-dessous</small></span><span>'+(!q.clientId?'✅':'›')+'</span></button>'+
+  clientChoices+
+  '<div id="q-client-empty" class="muted" style="display:'+(hasVisibleClient?'none':'block')+';padding:12px">Aucun client trouvé avec ce nom.</div>'+
+  '</div>'+
+  (selectedClient?'<p class="muted">Client choisi : <b>'+esc(clientName(selectedClient))+'</b></p>':'')+
   '<div id="newClientBox" style="'+(q.clientId?'display:none':'')+'">'+
-  '<div class="row2"><div><label>Prénom</label><input id="nc-first" value="'+esc(q.newClient.first)+'"></div>'+
-  '<div><label>Nom</label><input id="nc-last" value="'+esc(q.newClient.last)+'"></div></div>'+
+  '<div class="row2"><div><label>Nom</label><input id="nc-last" value="'+esc(q.newClient.last)+'"></div>'+
+  '<div><label>Prénom</label><input id="nc-first" value="'+esc(q.newClient.first)+'"></div></div>'+
   '<label>Adresse</label><div class="addr-wrap"><input id="nc-address" class="addr-input" autocomplete="off" placeholder="Commence à taper l\'adresse…" value="'+esc(q.newClient.address)+'"><div class="addr-list" style="display:none"></div></div>'+
-  '<div class="row2"><div><label>Téléphone</label><input id="nc-phone" type="tel" value="'+esc(q.newClient.phone)+'"></div>'+
-  '<div><label>E-mail (pour l\'envoi)</label><input id="nc-email" type="email" value="'+esc(q.newClient.email)+'"></div></div></div></div>'+
+  '<div class="row2"><div><label>Numéro de portable</label><input id="nc-phone" type="tel" value="'+esc(q.newClient.phone)+'"></div>'+
+  '<div><label>Adresse mail (pour l\'envoi)</label><input id="nc-email" type="email" value="'+esc(q.newClient.email)+'"></div></div></div></div>'+
   '<div class="card"><h2>Les travaux</h2>'+
   '<label>Objet du devis</label><input id="q-object" value="'+esc(q.object)+'" placeholder="Ex : Nettoyage et traitement de la toiture">'+
   '<div class="row3"><div><label>Date du devis</label><input id="q-date" type="date" value="'+esc(q.date)+'"></div>'+
   '<div><label>Début prévu</label><input id="q-start" type="date" value="'+esc(q.startDate||'')+'"></div>'+
   '<div><label>Durée</label><input id="q-duration" value="'+esc(q.duration||'')+'" placeholder="Ex : 1 jour"></div></div>'+
   '<label>Validité (jours)</label><input id="q-validity" type="number" min="1" value="'+esc(q.validityDays||15)+'">'+
-  '<label>Ajouter depuis « Mes prestations »</label><div class="btn-row" style="margin-top:0">'+
-  S.settings.catalog.map((c,i)=>'<button class="btn btn-ghost" style="flex:1 1 45%" onclick="addCatalogLine('+i+')">➕ '+esc(c.name)+(c.price?' · '+eur(c.price):'')+'</button>').join('')+'</div>'+
+  '<h3 style="margin-top:16px">Mes prestations</h3>'+catalogButtons+
+  '<button class="btn btn-navy btn-block" onclick="catalogPrestationForm()">➕ Ajouter une prestation</button>'+
   '<div id="linesBox">'+q.lines.map(lineRowHTML).join('')+'</div>'+
-  '<button class="btn btn-navy btn-block" onclick="addLine()">➕ Ajouter une ligne libre</button></div>'+
-  '<div class="card"><h2>Remises et acompte</h2>'+
-  '<div class="row2"><div><label>Remise (%)</label><input id="q-discount" type="number" step="0.1" min="0" max="100" value="'+esc(q.discountPct)+'"></div>'+
-  '<div><label>Acompte (%)</label><input id="q-deposit" type="number" step="1" min="0" max="100" value="'+esc(q.depositPct)+'"></div></div>'+
-  '<label>Nom de l\'ambassadeur (si remise ambassadeur)</label><input id="q-ambname" value="'+esc(q.ambName||'')+'">'+
-  '<div class="row2"><div><label>Type de remise ambassadeur</label><select id="q-ambtype"><option value="pct"'+(q.ambType==='pct'?' selected':'')+'>En %</option><option value="eur"'+(q.ambType==='eur'?' selected':'')+'>En €</option></select></div>'+
-  '<div><label>Montant ambassadeur</label><input id="q-ambvalue" type="number" step="0.01" min="0" value="'+esc(q.ambValue)+'"></div></div>'+
+  '<button class="btn btn-primary btn-block" onclick="addLine()">➕ Ajouter une ligne</button></div>'+
+  '<div class="card"><h2>Remises</h2><div class="row2">'+
+  '<div class="mini-panel"><h3>Remise</h3><label>Remise (%)</label><input id="q-discount" type="number" step="0.1" min="0" max="100" value="'+esc(q.discountPct)+'"></div>'+
+  '<div class="mini-panel"><h3>Remise ambassadeur</h3>'+
+  '<label>Nom de l\'ambassadeur</label><input id="q-ambname" value="'+esc(q.ambName||'')+'">'+
+  '<label>Type</label><select id="q-ambtype"><option value="pct"'+(q.ambType==='pct'?' selected':'')+'>En %</option><option value="eur"'+(q.ambType==='eur'?' selected':'')+'>En €</option></select>'+
+  '<label>Montant</label><input id="q-ambvalue" type="number" step="0.01" min="0" value="'+esc(q.ambValue)+'"></div>'+
+  '</div><label>Acompte (%)</label><input id="q-deposit" type="number" step="1" min="0" max="100" value="'+esc(q.depositPct)+'"></div>'+
+  '<div class="card"><h2>Conditions</h2>'+
   '<label>Conditions de paiement</label><textarea id="q-payment">'+esc(q.paymentTerms||'')+'</textarea>'+
   '<label>Notes</label><textarea id="q-notes">'+esc(q.notes||'')+'</textarea>'+
   '<label>Conditions d\'annulation</label><textarea id="q-cancel">'+esc(q.cancelTerms||'')+'</textarea>'+
@@ -600,19 +724,20 @@ function quoteEditorHTML(){
   '</div></div>'+
   '<div><div class="preview" id="quotePreview">'+docPreviewHTML('devis',q,provNum)+'</div>'+
   '<div class="btn-row"><button class="btn btn-primary" onclick="saveQuote(true)">💾 Enregistrer</button>'+
-  '<button class="btn btn-navy" onclick="saveQuote(false);sendQuoteMail(editingQuote.id)">📩 Envoyer par mail</button></div>'+
-  '<div class="btn-row"><button class="btn btn-ghost" onclick="saveQuote(false);downloadPdf(\'devis\',editingQuote.id)">⬇️ PDF</button>'+
-  '<button class="btn btn-ghost" onclick="saveQuote(false);printDoc(\'devis\',editingQuote.id)">🖨️ Imprimer</button>'+
+  '<button class="btn btn-navy" onclick="if(saveQuote(false))sendQuoteMail(editingQuote.id)">📩 Envoyer par mail</button></div>'+
+  '<div class="btn-row"><button class="btn btn-ghost" onclick="if(saveQuote(false))downloadPdf(\'devis\',editingQuote.id)">⬇️ PDF</button>'+
+  '<button class="btn btn-ghost" onclick="if(saveQuote(false))printDoc(\'devis\',editingQuote.id)">🖨️ Imprimer</button>'+
   '<button class="btn btn-ghost" onclick="duplicateQuote()">📋 Dupliquer</button></div>'+
   '<div class="btn-row"><button class="btn btn-ok" onclick="setQuoteStatus(\'accepte\')">✅ Marquer accepté</button>'+
   '<button class="btn btn-ghost" onclick="setQuoteStatus(\'refuse\')">❌ Marquer refusé</button></div>'+
-  (q.id&&q.status==='accepte'?'<button class="btn btn-primary btn-block" style="margin:10px 0" onclick="saveQuote(false);quoteToInvoiceForm(editingQuote.id)">🧾 Transformer en facture</button>':'')+
+  '<button class="btn btn-primary btn-block" style="margin:10px 0" onclick="if(saveQuote(false))quoteToInvoiceForm(editingQuote.id)">🧾 Transformer en facture</button>'+
   (q.id?'<button class="btn btn-danger btn-block" onclick="confirmBox(\'Supprimer définitivement ce devis ? Son PDF sera aussi supprimé de Google Drive.\',\'Oui, supprimer\',\'deleteQuote\',\''+q.id+'\')">🗑️ Supprimer ce devis</button>':'')+
   '</div></div>';
 }
+
 function readQuoteForm(){
   const q=editingQuote, v=id=>{const e=document.getElementById(id);return e?e.value.trim():'';};
-  q.clientId=v('q-client'); q.object=v('q-object'); q.date=v('q-date')||todayISO(); q.startDate=v('q-start');
+  q.clientId=v('q-client'); q.number=v('q-number')||q.number; q.object=v('q-object'); q.date=v('q-date')||todayISO(); q.startDate=v('q-start');
   q.duration=v('q-duration'); q.validityDays=+v('q-validity')||15; q.discountPct=+v('q-discount')||0;
   q.depositPct=+v('q-deposit')||0; q.ambName=v('q-ambname'); q.ambType=v('q-ambtype'); q.ambValue=+v('q-ambvalue')||0;
   q.paymentTerms=v('q-payment'); q.notes=v('q-notes'); q.cancelTerms=v('q-cancel'); q.status=v('q-status')||'brouillon';
@@ -632,26 +757,23 @@ function refreshPreview(){
   /* ne pas reconstruire les lignes pendant la frappe : seulement les totaux de ligne */
   if(lb) lb.querySelectorAll('.line-card').forEach((card,i)=>{
     const l=q.lines[i]; if(!l)return;
-    const tot=card.querySelector('div[style*="text-align:right"]');
-    if(tot) tot.textContent='Total ligne : '+eur((+l.qty||0)*(+l.price||0));
+    const tot=card.querySelector('.line-total');
+    if(tot) tot.textContent='Total de la ligne : '+eur((+l.qty||0)*(+l.price||0));
   });
 }
 function bindQuoteEditor(){
   bindAddressInputs();
   document.querySelectorAll('#app input,#app select,#app textarea').forEach(el=>{
+    if(el.id==='q-client-search'||el.id==='q-client')return;
     el.addEventListener('input',refreshPreview); el.addEventListener('change',refreshPreview);
   });
-  const sel=document.getElementById('q-client');
-  if(sel) sel.addEventListener('change',()=>{
-    document.getElementById('newClientBox').style.display=sel.value?'none':'block';
-  });
   document.querySelectorAll('[data-lf="name"]').forEach(el=>el.addEventListener('change',()=>{
-    const c=S.settings.catalog.find(x=>x.name.toLowerCase()===el.value.trim().toLowerCase());
-    if(c){const i=+el.dataset.i;editingQuote.lines[i].unit=c.unit;if(c.price)editingQuote.lines[i].price=c.price;render();}
+    const c=S.settings.catalog.find(x=>normalizeSearch(x.name)===normalizeSearch(el.value));
+    if(c){const i=+el.dataset.i;editingQuote.lines[i].unit=c.unit;if(c.detail&&!editingQuote.lines[i].detail)editingQuote.lines[i].detail=c.detail;if(c.price)editingQuote.lines[i].price=c.price;render();}
   }));
 }
 function addLine(){readQuoteForm();editingQuote.lines.push({name:'',detail:'',qty:1,unit:'m²',price:0});render();}
-function addCatalogLine(i){readQuoteForm();const c=S.settings.catalog[i];editingQuote.lines.push({name:c.name,detail:'',qty:1,unit:c.unit,price:c.price||0});render();}
+function addCatalogLine(i){readQuoteForm();const c=S.settings.catalog[i];editingQuote.lines.push({name:c.name,detail:c.detail||'',qty:1,unit:c.unit,price:c.price||0});render();}
 function lineMove(i,d){readQuoteForm();const L=editingQuote.lines,j=i+d;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];render();}
 function lineDup(i){readQuoteForm();editingQuote.lines.splice(i+1,0,JSON.parse(JSON.stringify(editingQuote.lines[i])));render();}
 function lineDel(i){
@@ -668,17 +790,28 @@ function saveQuote(announce){
   }
   q.lines=q.lines.filter(l=>l.name||l.price||l.qty);
   if(!q.lines.length)q.lines=[{name:'',detail:'',qty:1,unit:'m²',price:0}];
-  /* mémoriser les prix au catalogue */
+  /* Mettre à jour le prix d'une prestation déjà enregistrée par l'utilisateur.
+     Une ligne libre n'est pas ajoutée au catalogue sans son accord. */
   q.lines.forEach(l=>{
-    const c=S.settings.catalog.find(x=>x.name.toLowerCase()===String(l.name).trim().toLowerCase());
-    if(c&&l.price){c.price=l.price;c.unit=l.unit;}
+    const c=S.settings.catalog.find(x=>normalizeSearch(x.name)===normalizeSearch(l.name));
+    if(c&&l.price){c.price=l.price;c.unit=l.unit;if(l.detail)c.detail=l.detail;}
   });
   const year=new Date(q.date||todayISO()).getFullYear();
+  q.number=String(q.number||'').trim()||nextNumber('D',year,S.settings.nextQuote);
+  if(S.quotes.some(x=>x.id!==q.id&&normalizeSearch(x.number)===normalizeSearch(q.number))){
+    toast('⚠️ Le numéro '+q.number+' est déjà utilisé par un autre devis. Change-le.');
+    return false;
+  }
+  const numberMatch=q.number.match(/^D-(\d{4})-(\d+)$/i);
+  if(numberMatch){
+    const numberYear=+numberMatch[1], numberValue=+numberMatch[2];
+    if(numberValue>=(S.settings.nextQuote[numberYear]||1))
+      S.settings.nextQuote[numberYear]=numberValue+1;
+  }
   if(!q.id){
     q.id=uid();
-    q.number=nextNumber('D',year,S.settings.nextQuote);
-    S.settings.nextQuote[year]=((S.settings.nextQuote[year]||1)+1);
-    S.quotes.push(JSON.parse(JSON.stringify(q)));
+    const copy=JSON.parse(JSON.stringify(q)); delete copy.newClient;
+    S.quotes.push(copy);
   }else{
     const idx=S.quotes.findIndex(x=>x.id===q.id);
     const copy=JSON.parse(JSON.stringify(q)); delete copy.newClient;
@@ -1137,31 +1270,6 @@ async function refreshAllSignatures(){
     if(q.signature&&q.signature.token&&q.signature.status==='sent')await refreshSignature(q.id,false);
   }
 }
-/* ============ Calculatrice ============ */
-function calcHTML(){
-  const keys=['C','⌫','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0',',','='];
-  return '<h1>Calculatrice</h1><div class="card"><div class="calc-display">'+esc(ui.calcExpr||'0')+'</div>'+
-  '<div class="calc-grid">'+keys.map(k=>{
-    const op=['C','⌫','%','÷','×','−','+','='].includes(k);
-    const span=k==='0'?' style="grid-column:span 2"':'';
-    return '<button class="'+(op?'op':'')+'"'+span+' onclick="calcKey(\''+k+'\')">'+k+'</button>';
-  }).join('')+'</div></div>';
-}
-function calcKey(k){
-  if(k==='C')ui.calcExpr='';
-  else if(k==='⌫')ui.calcExpr=ui.calcExpr.slice(0,-1);
-  else if(k==='='){
-    try{
-      const expr=ui.calcExpr.replace(/,/g,'.').replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/%/g,'/100');
-      if(!/^[0-9+\-*/.() ]+$/.test(expr))throw new Error('expr');
-      const val=Function('"use strict";return('+expr+')')();
-      ui.calcExpr=String(Math.round(val*100)/100).replace('.',',');
-    }catch(e){toast('Calcul impossible, vérifie les chiffres.');}
-  }
-  else ui.calcExpr+=k;
-  render();
-}
-
 /* ============ Réglages ============ */
 function settingsHTML(){
   const s=S.settings,year=new Date().getFullYear();
@@ -1186,11 +1294,16 @@ function settingsHTML(){
   '<div class="card"><h2>Numéros</h2><p class="muted">Les numéros repartent à 001 chaque année. Tu peux corriger le prochain numéro ici.</p>'+
   '<div class="row2"><div><label>Prochain devis '+year+'</label><input id="s-nextq" type="number" min="1" value="'+(s.nextQuote[year]||1)+'"></div>'+
   '<div><label>Prochaine facture '+year+'</label><input id="s-nexti" type="number" min="1" value="'+(s.nextInvoice[year]||1)+'"></div></div></div>'+
-  '<div class="card"><h2>Mes prestations et mes prix</h2><div id="catalogBox">'+
-  s.catalog.map((c,i)=>'<div class="row3" style="align-items:end"><div><label>Prestation</label><input data-cat="name" data-i="'+i+'" value="'+esc(c.name)+'"></div>'+
-    '<div><label>Unité</label><select data-cat="unit" data-i="'+i+'">'+UNITS.map(u=>'<option'+(u===c.unit?' selected':'')+'>'+u+'</option>').join('')+'</select></div>'+
-    '<div><label>Prix (€)</label><input data-cat="price" data-i="'+i+'" type="number" step="0.01" min="0" value="'+esc(c.price)+'"></div></div>').join('')+
-  '</div><button class="btn btn-ghost btn-block" style="margin-top:12px" onclick="saveSettings(false);S.settings.catalog.push({name:\'\',unit:\'m²\',price:0});save();render()">➕ Ajouter une prestation</button></div>'+
+  '<div class="card"><h2>Mes prestations</h2>'+
+  '<p class="muted">Aucune prestation n\'est imposée : ajoute seulement les tiennes, avec ton prix, puis enregistre.</p><div id="catalogBox">'+
+  (s.catalog.length?s.catalog.map((c,i)=>'<div class="mini-panel" style="margin:10px 0"><div class="row2"><div><label>Prestation</label><input data-cat="name" data-i="'+i+'" value="'+esc(c.name)+'"></div>'+
+    '<div><label>Détail</label><input data-cat="detail" data-i="'+i+'" value="'+esc(c.detail||'')+'"></div></div>'+
+    '<div class="row2"><div><label>Unité</label><select data-cat="unit" data-i="'+i+'">'+UNITS.map(u=>'<option'+(u===c.unit?' selected':'')+'>'+u+'</option>').join('')+'</select></div>'+
+    '<div><label>Prix (€)</label><input data-cat="price" data-i="'+i+'" type="number" step="0.01" min="0" value="'+esc(c.price)+'"></div></div>'+
+    '<button class="btn btn-danger btn-block" style="margin-top:10px" onclick="deleteCatalogPrestation('+i+')">🗑️ Supprimer cette prestation</button></div>').join('')
+    :'<p class="muted">Ton catalogue est vide.</p>')+
+  '</div><button class="btn btn-navy btn-block" style="margin-top:12px" onclick="addCatalogPrestation()">➕ Ajouter une prestation</button>'+
+  '<button class="btn btn-primary btn-block" style="margin-top:8px" onclick="saveSettings(true)">💾 Enregistrer mes prestations</button></div>'+
   '<div class="card"><h2>Envoi par mail et signature (Google)</h2>'+
   '<p class="muted">Suis le guide d\'installation, puis colle ici l\'adresse de ton programme Google et ta clé secrète. Sans ça, l\'appli te proposera de partager le PDF à la main.</p>'+
   '<label>Adresse du programme Google (Apps Script)</label><input id="s-api" value="'+esc(s.appsScriptUrl)+'" placeholder="https://script.google.com/macros/s/…/exec">'+
@@ -1201,6 +1314,20 @@ function settingsHTML(){
   '<div class="card"><h2>Sauvegarde</h2><p class="muted">Tes données restent dans cet appareil. Exporte une sauvegarde de temps en temps, et importe-la sur ton autre appareil : rien n\'est effacé, les fiches sont fusionnées.</p>'+
   '<div class="btn-row"><button class="btn btn-navy" onclick="exportBackup()">⬇️ Exporter</button>'+
   '<button class="btn btn-ghost" onclick="document.getElementById(\'importFile\').click()">⬆️ Importer</button></div></div>';
+}
+function addCatalogPrestation(){
+  saveSettings(false);
+  S.settings.catalog.push({name:'',detail:'',unit:'m²',price:0});
+  save();render();
+  const inputs=document.querySelectorAll('[data-cat="name"]');
+  if(inputs.length)inputs[inputs.length-1].focus();
+}
+function deleteCatalogPrestation(i){
+  const item=S.settings.catalog[i];
+  if(!confirm('Supprimer la prestation « '+(item&&item.name?item.name:'sans nom')+' » de ton catalogue ? Tes devis déjà faits ne changent pas.'))return;
+  saveSettings(false);
+  S.settings.catalog.splice(i,1);
+  save();render();toast('Prestation supprimée du catalogue.');
 }
 function uploadLogo(input){
   const f=input.files&&input.files[0]; if(!f)return;
@@ -1228,7 +1355,7 @@ function saveSettings(announce){
   s.appsScriptUrl=v('s-api');s.secretKey=v('s-key');s.signatureBaseUrl=v('s-sigbase');
   document.querySelectorAll('[data-cat]').forEach(el=>{
     const i=+el.dataset.i,f=el.dataset.cat;
-    s.catalog[i][f]=f==='price'?(+el.value||0):el.value;
+    if(s.catalog[i])s.catalog[i][f]=f==='price'?(+el.value||0):el.value;
   });
   s.catalog=s.catalog.filter(c=>c.name.trim());
   save();applyTheme();
@@ -1270,7 +1397,7 @@ document.getElementById('importFile').addEventListener('change',function(){
       S.invoices=mergeById(S.invoices,data.invoices);
       if(data.settings&&data.settings.catalog){
         data.settings.catalog.forEach(c=>{
-          if(!S.settings.catalog.find(x=>x.name.toLowerCase()===String(c.name).toLowerCase()))S.settings.catalog.push(c);
+          if(c.name&&!S.settings.catalog.find(x=>normalizeSearch(x.name)===normalizeSearch(c.name)))S.settings.catalog.push(c);
         });
       }
       save();render();toast('✅ Sauvegarde importée, rien n\'a été effacé.');
